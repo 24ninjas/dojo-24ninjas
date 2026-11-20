@@ -15,6 +15,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BottomNav } from "../components/BottomNav";
 import { Toaster } from "../components/ui/sonner";
 import { themeInitScript, useThemeSync } from "../lib/theme";
+// Starts listening for the browser's install prompt as soon as the app loads.
+import "../lib/install";
 
 function NotFoundComponent() {
   return (

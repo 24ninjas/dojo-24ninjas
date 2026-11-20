@@ -14,12 +14,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { noteMilestone } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 import {
   EXAMPLES,
   bestStreak,
   currentStreak,
   dayState,
+  isStreakMilestone,
   key,
   mark,
   monthCount,
@@ -165,7 +167,12 @@ function HabitView({
   const canGoBack = month > startOfMonth(parseISO(h.start));
   const canGoForward = !isSameMonth(month, today);
 
-  const setToday = (m: "full" | "mini" | null) => setHabit((x) => mark(x, todayKey, m, today));
+  const setToday = (m: "full" | "mini" | null) => {
+    const next = mark(h, todayKey, m, today);
+    setHabit(() => next);
+    // Every full week of streak is a milestone worth backing up.
+    if (m && isStreakMilestone(next, today)) noteMilestone("streak");
+  };
 
   return (
     <div className="flex flex-col gap-3.5">

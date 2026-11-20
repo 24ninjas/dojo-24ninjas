@@ -1,4 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRight, Moon, Sun } from "lucide-react";
+import { BackupNudge, InstallNudge } from "@/components/Nudges";
+import { TodayDate } from "@/components/TodayDate";
+import { useTheme } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 import { tools } from "@/tools";
 import type { Tool } from "@/tools/types";
 
@@ -27,44 +32,106 @@ function ToolCard({ tool, wide }: { tool: Tool; wide?: boolean }) {
   // Each tool's hook is fixed for the life of the card, so this obeys the rules of hooks.
   const useStatus = tool.useStatus ?? noLiveStatus;
   const status = useStatus() ?? tool.status;
+  const icon = (
+    <span
+      aria-hidden
+      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-ink dark:bg-primary/30"
+    >
+      <Icon size={20} strokeWidth={2} />
+    </span>
+  );
+  const text = (
+    <div className="min-w-0 flex-1">
+      <h2 className="text-lg leading-[23px] font-semibold tracking-[-0.02em]">{tool.name}</h2>
+      <p className="mt-0.5 text-[13px] leading-[18px] text-foreground/70">{status}</p>
+    </div>
+  );
   return (
     <Link
       to="/tools/$toolId"
       params={{ toolId: tool.id }}
-      className={`flex flex-col gap-3 rounded-[20px] border border-border bg-card p-4 active:bg-muted ${wide ? "col-span-2 p-5" : ""}`}
+      className={cn(
+        "rounded-[20px] border border-border bg-card p-3.5 active:bg-muted",
+        wide
+          ? "col-span-2 flex items-center gap-3.5"
+          : "flex min-h-[140px] flex-col justify-between gap-3",
+      )}
     >
-      <span
-        className={`flex size-10 items-center justify-center rounded-full ${wide ? "bg-primary text-primary-foreground" : "bg-muted text-secondary"}`}
-      >
-        <Icon size={20} strokeWidth={2} />
-      </span>
-      <div className="min-w-0">
-        <h2 className={`font-heading font-semibold ${wide ? "text-xl" : "text-base"}`}>
-          {tool.name}
-        </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{status}</p>
-      </div>
+      {icon}
+      {text}
+      {wide && (
+        <ChevronRight
+          size={18}
+          strokeWidth={2}
+          aria-hidden
+          className="shrink-0 text-foreground/50"
+        />
+      )}
     </Link>
+  );
+}
+
+function Logo() {
+  return (
+    <svg aria-hidden width="30" height="30" viewBox="0 0 30 30">
+      <circle cx="15" cy="15" r="13" fill="none" className="stroke-primary" strokeWidth="2.5" />
+      <circle cx="15" cy="15" r="8.5" fill="none" className="stroke-secondary" strokeWidth="2.5" />
+      <circle cx="15" cy="15" r="3.5" className="fill-secondary" />
+    </svg>
   );
 }
 
 function Index() {
   const [first, ...rest] = tools;
+  const { dark, setDark } = useTheme();
   return (
-    <main className="mx-auto max-w-md px-5 pt-8 pb-28">
-      <p className="font-heading text-sm font-semibold tracking-wide text-secondary">DOJO</p>
-      <h1 className="mt-1 font-heading text-3xl font-bold leading-tight">
-        Train daily. Unlock ninja mode.
-      </h1>
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        {first && <ToolCard tool={first} wide />}
-        {rest.map((t) => (
-          <ToolCard key={t.id} tool={t} />
-        ))}
-      </div>
-      <footer className="mt-10 text-center text-xs text-muted-foreground">
-        Dojo by 24ninjas · No login. No tracking. Your data stays on this phone.
-      </footer>
-    </main>
+    <div className="mx-auto max-w-md pb-28">
+      <header className="flex items-center justify-between pt-3 pr-4 pl-6">
+        <div className="flex items-center gap-2.5">
+          <Logo />
+          <div>
+            <p className="font-heading text-[21px] leading-none font-bold tracking-[-0.02em]">
+              dojo
+            </p>
+            <p className="mt-[3px] text-[11px] leading-[14px] tracking-[0.1em] text-foreground/60 uppercase">
+              by 24ninjas
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          onClick={() => setDark(!dark)}
+          className="flex size-11 items-center justify-center rounded-full border border-border text-foreground/70 active:bg-muted"
+        >
+          {dark ? (
+            <Sun size={17} strokeWidth={2} aria-hidden />
+          ) : (
+            <Moon size={17} strokeWidth={2} aria-hidden />
+          )}
+        </button>
+      </header>
+      <main className="flex flex-col gap-4 px-6 pt-[18px]">
+        <div>
+          <TodayDate className="text-xs leading-4 tracking-[0.3em] text-foreground/60 uppercase" />
+          <h1 className="mt-2 text-[30px] leading-[1.05] font-bold">
+            Train daily. Unlock <span className="text-primary-ink">ninja</span> mode.
+          </h1>
+        </div>
+        <BackupNudge />
+        <InstallNudge />
+        <div className="grid grid-cols-2 gap-2.5">
+          {first && <ToolCard tool={first} wide />}
+          {rest.map((t) => (
+            <ToolCard key={t.id} tool={t} />
+          ))}
+        </div>
+        <p className="mt-1 text-center text-xs leading-[1.6] text-foreground/60">
+          Dojo by 24ninjas
+          <br />
+          No login. No tracking. Your data stays on this phone.
+        </p>
+      </main>
+    </div>
   );
 }

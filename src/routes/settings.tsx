@@ -1,15 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AppSettings, FocusSettings } from "@/components/settings/AppSettings";
 import { DataSettings } from "@/components/settings/DataSettings";
-import { SettingsGroup, SwitchRow } from "@/components/settings/SettingsGroup";
-import { useTheme } from "@/lib/theme";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Settings · Dojo" },
-      { name: "description", content: "Dark mode, backup and restore for Dojo." },
+      {
+        name: "description",
+        content: "Dark mode, install, focus timer, backup and restore for Dojo.",
+      },
       { property: "og:title", content: "Settings · Dojo" },
-      { property: "og:description", content: "Dark mode, backup and restore for Dojo." },
+      {
+        property: "og:description",
+        content: "Dark mode, install, focus timer, backup and restore for Dojo.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -18,7 +23,6 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { dark, setDark } = useTheme();
   return (
     <div className="mx-auto max-w-md pb-28">
       <header className="px-6 pt-4">
@@ -28,10 +32,8 @@ function SettingsPage() {
         </h1>
       </header>
       <main className="flex flex-col gap-3 px-6 pt-3.5">
-        <SettingsGroup title="App">
-          <SwitchRow id="dark" label="Dark mode" checked={dark} onChange={setDark} />
-        </SettingsGroup>
-        {/* Install, Focus Timer settings and the backup reminder arrive in milestone 7. */}
+        <AppSettings />
+        <FocusSettings />
         <DataSettings />
         <p className="px-1 text-xs leading-normal text-foreground/60">
           Dojo by 24ninjas · v0.1 · No login. No tracking. Your data never leaves this phone.

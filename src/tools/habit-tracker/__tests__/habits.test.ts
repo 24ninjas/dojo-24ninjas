@@ -116,3 +116,14 @@ describe("habit tracker", () => {
     expect(statusLine(mark(h, k(20), "full", today), today)).toBe("6-day streak · done today");
   });
 });
+
+describe("streak milestone", () => {
+  it("fires on each full week, only once today is ticked", async () => {
+    const { isStreakMilestone } = await import("../habits");
+    let h = newHabit(EXAMPLES[0]!, d(1), "h");
+    for (let i = 14; i <= 19; i++) h = mark(h, k(i), "full", today);
+    expect(isStreakMilestone(h, today)).toBe(false); // 6 days, today not done
+    h = mark(h, k(20), "mini", today);
+    expect(isStreakMilestone(h, today)).toBe(true); // 7
+  });
+});

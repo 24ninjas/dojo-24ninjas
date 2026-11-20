@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { format } from "date-fns";
 import { ArrowLeft, ArrowRight, Check, Plus, Star, Trash2 } from "lucide-react";
+import { useSearch } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Chip } from "@/components/Chip";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,8 @@ const QUADRANT_STYLE: Record<Quadrant, { box: string; title: string; text: strin
 
 export function TaskList() {
   const [tasks, setTasks, ready] = useTasks();
-  const [view, setView] = useState<"matrix" | "top">("matrix");
+  const search: { view?: string } = useSearch({ strict: false });
+  const [view, setView] = useState<"matrix" | "top">(search.view === "top" ? "top" : "matrix");
   const [openId, setOpenId] = useState<string | null>(null);
   const open = tasks.find((t) => t.id === openId) ?? null;
 

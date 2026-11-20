@@ -176,6 +176,12 @@ export function nudge(h: Habit, today = new Date()): Nudge {
   };
 }
 
+/** True when marking a day just completed another full week of streak (backup milestone). */
+export function isStreakMilestone(h: Habit, today = new Date()) {
+  const s = currentStreak(h, today);
+  return !!h.log[key(today)] && s > 0 && s % 7 === 0;
+}
+
 export function statusLine(h: Habit | null, today = new Date()) {
   if (!h) return "No habits yet";
   const s = currentStreak(h, today);

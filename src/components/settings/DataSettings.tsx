@@ -20,8 +20,10 @@ import {
   shareBackup,
   useLastBackupAt,
   useStorageStatus,
+  useStored,
   type BackupFile,
 } from "@/lib/storage";
+import { DEFAULT_INTERVAL, type ReminderInterval } from "@/lib/reminders";
 import { SettingsGroup, SettingsRow } from "./SettingsGroup";
 import { lastBackupText } from "./lastBackupText";
 
@@ -148,13 +150,36 @@ function RestoreRow() {
   );
 }
 
-/** "Your data" group: storage status, backup and restore (FR-10). */
+function ReminderRow() {
+  const [interval, setInterval] = useStored<ReminderInterval>(
+    "app",
+    "backupInterval",
+    DEFAULT_INTERVAL,
+  );
+  return (
+    <SettingsRow label={<label htmlFor="remind">Backup reminder</label>}>
+      <select
+        id="remind"
+        value={interval}
+        onChange={(e) => void setInterval(Number(e.target.value) as ReminderInterval)}
+        className="h-10 shrink-0 rounded-full border border-input bg-transparent px-3 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <option value={14}>Every 14 days</option>
+        <option value={7}>Every 7 days</option>
+        <option value={0}>Off</option>
+      </select>
+    </SettingsRow>
+  );
+}
+
+/** "Your data" group: storage status, backup, restore and the reminder (FR-10, FR-11). */
 export function DataSettings() {
   return (
     <SettingsGroup title="Your data">
       <StorageRow />
       <BackupRow />
       <RestoreRow />
+      <ReminderRow />
     </SettingsGroup>
   );
 }

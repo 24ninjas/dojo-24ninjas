@@ -14,6 +14,7 @@ const writeSeq = new Map<string, number>();
 export function __clearStoredCacheForTests() {
   cache.clear();
   writeSeq.clear();
+  firstUseMarked = false;
 }
 
 /**
@@ -25,7 +26,24 @@ export async function saveStored<T>(ns: string, key: string, value: T) {
   cache.set(k, value);
   writeSeq.set(k, (writeSeq.get(k) ?? 0) + 1);
   await setItem(ns, key, value);
-  if (ns !== META_NS && ns !== "app") void requestPersist();
+  if (ns !== META_NS && ns !== "app") {
+    void requestPersist();
+    void markFirstUse();
+  }
+}
+
+let firstUseMarked = false;
+/** Remember when the student first saved real data (drives the backup and install prompts). */
+async function markFirstUse() {
+  if (firstUseMarked) return;
+  firstUseMarked = true;
+  try {
+    if (!(await getItem(META_NS, "firstUseAt"))) {
+      await setItem(META_NS, "firstUseAt", new Date().toISOString());
+    }
+  } catch {
+    firstUseMarked = false;
+  }
 }
 
 /**

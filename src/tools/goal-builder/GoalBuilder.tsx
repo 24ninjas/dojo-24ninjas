@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { noteMilestone } from "@/lib/reminders";
 import { EMPTY_DRAFT, setProgress, toGoal, type Goal } from "./smart";
 import { GoalCard } from "./GoalCard";
 import { useDraft, useGoals } from "./store";
@@ -33,6 +34,7 @@ export function GoalBuilder() {
         onSave={(d) => {
           void setGoals((list) => [...list, toGoal(d)]);
           void setDraft(null);
+          noteMilestone("goal");
           toast.success("Goal saved. Tap + each time you make progress.");
         }}
       />
