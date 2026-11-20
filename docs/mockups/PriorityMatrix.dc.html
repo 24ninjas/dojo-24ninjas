@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task List</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+:root{--bg:oklch(0.99 0 0);--fg:oklch(0.18 0 0);--border:oklch(0 0 0 / 12%);--input:oklch(0 0 0 / 15%);--muted:oklch(0.95 0 0);--moss:#4a5d3a;--brown:#8b5e3c;--f60:color-mix(in oklch, oklch(0.18 0 0) 62%, transparent);--f70:color-mix(in oklch, oklch(0.18 0 0) 70%, transparent);--f75:color-mix(in oklch, oklch(0.18 0 0) 75%, transparent);--f80:color-mix(in oklch, oklch(0.18 0 0) 80%, transparent);--moss10:color-mix(in oklch, #4a5d3a 10%, transparent)}
+a{color:#4a5d3a;text-decoration:none}a:hover{color:#36452a}
+h1,h2,h3{margin:0;font-family:'Space Grotesk','Inter',sans-serif;letter-spacing:-0.025em}
+p{margin:0}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: Inter, ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+<div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: #ffffff; border-bottom: 1px solid var(--border)">
+<div style="flex: 1; height: 40px; border-radius: 9999px; background: var(--muted); display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 15px; color: var(--fg)">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+<span>dojo.24ninjas.in/tasks</span>
+</div>
+<div aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--fg); border-radius: 5px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</div>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg>
+</div>
+
+<header style="display: flex; align-items: center; gap: 6px; padding: 8px 16px 0 10px">
+<a href="Main.dc.html" aria-label="Back to home" style="width: 44px; height: 44px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: var(--fg)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></a>
+<div style="flex: 1">
+<h1 style="font-size: 22px; line-height: 28px; font-weight: 700">Task List</h1>
+</div>
+<button onClick="{{ toggleTip }}" aria-label="About this technique" aria-expanded="{{ tipExpanded }}" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 9999px; border: 1px solid #8b5e3c; background: transparent; color: #8b5e3c; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg></button>
+</header>
+
+<main style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 8px; padding: 0 8px">
+<label for="newtask" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">New task</label>
+<input id="newtask" type="text" placeholder="Add a task…" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border-radius: 9999px; border: 1px solid var(--input); background: transparent; padding: 0 18px; font: 400 15px Inter, sans-serif; color: var(--fg)">
+<button aria-label="Add task" style="width: 48px; height: 48px; border-radius: 9999px; border: 0; background: #4a5d3a; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 2px">
+<div style="text-align: center; font-size: 11px; line-height: 14px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--f60)">Urgent</div>
+<div style="text-align: center; font-size: 11px; line-height: 14px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--f60)">Not urgent</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<section aria-label="Do now" style="border: 1.5px solid #4a5d3a; border-radius: 18px; padding: 12px; min-height: 222px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="font-size: 17px; font-weight: 600; color: #4a5d3a">Do now</h2><span style="font-size: 12px; font-weight: 600; color: #4a5d3a">2</span></div>
+<div style="font-size: 11px; line-height: 14px; color: var(--f60); margin-bottom: 4px">Urgent · Important</div>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Submit DBMS assignment<span style="display: none"></span></label>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Pay exam fee by 22 Nov</label>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0; color: var(--f60); text-decoration: line-through"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Get lab record signed</label>
+</section>
+
+<section aria-label="Schedule" style="border: 1px solid var(--border); border-radius: 18px; padding: 12px; min-height: 222px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="font-size: 17px; font-weight: 600; color: #8b5e3c">Schedule</h2><span style="font-size: 12px; font-weight: 600; color: #8b5e3c">3</span></div>
+<div style="font-size: 11px; line-height: 14px; color: var(--f60); margin-bottom: 4px">Not urgent · Important</div>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Revise OS for mid-sems</label>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Update resume for internships</label>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">2 DSA problems daily</label>
+</section>
+
+<section aria-label="Delegate" style="border: 1px solid var(--border); border-radius: 18px; padding: 12px; min-height: 196px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="font-size: 17px; font-weight: 600">Delegate</h2><span style="font-size: 12px; font-weight: 600; color: var(--f70)">2</span></div>
+<div style="font-size: 11px; line-height: 14px; color: var(--f60); margin-bottom: 4px">Urgent · Not important</div>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Fest poster · ask design team</label>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Book bus tickets · ask roommate</label>
+</section>
+
+<section aria-label="Drop" style="border: 1px dashed var(--input); border-radius: 18px; padding: 12px; min-height: 196px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="font-size: 17px; font-weight: 600; color: var(--f70)">Drop</h2><span style="font-size: 12px; font-weight: 600; color: var(--f70)">2</span></div>
+<div style="font-size: 11px; line-height: 14px; color: var(--f60); margin-bottom: 4px">Not urgent · Not important</div>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0; color: var(--f70)"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Scroll reels before bed</label>
+<label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; padding: 6px 0; color: var(--f70)"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #4a5d3a">Rewatch old series</label>
+</section>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px">
+<span style="font-size: 12px; line-height: 16px; color: var(--f60)">Tap and hold a task to move it</span>
+<a href="#" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; border-radius: 9999px; background: #8b5e3c; color: #ffffff; padding: 0 16px; font-size: 14px; font-weight: 600">Top 3 for today<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+</div>
+</main>
+
+<nav aria-label="Main" style="margin-top: auto; flex-shrink: 0; border-top: 1px solid var(--border); background: var(--bg); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 8px 18px">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4a5d3a">
+<span style="width: 56px; height: 30px; border-radius: 9999px; background: var(--moss10); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>Home</a>
+<a href="Today.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 500; color: var(--f70)">
+<span style="width: 56px; height: 30px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"></path></svg></span>Today</a>
+<a href="Settings.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 500; color: var(--f70)">
+<span style="width: 56px; height: 30px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"></path></svg></span>Settings</a>
+</nav>
+<sc-if value="{{ tipOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Eisenhower Matrix" style="position: absolute; top: 112px; left: 16px; right: 16px; z-index: 5; box-sizing: border-box; background: var(--bg); border: 1px solid #8b5e3c; border-radius: 20px; padding: 12px 8px 16px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; color: #8b5e3c"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg><h2 style="flex: 1; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--fg)">Eisenhower Matrix</h2><button onClick="{{ toggleTip }}" aria-label="Close tip" style="width: 44px; height: 44px; border: 0; background: transparent; color: var(--f70); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<div style="font-size: 12px; line-height: 16px; letter-spacing: 0.1em; text-transform: uppercase; color: #8b5e3c">Urgent vs important</div>
+<p style="margin-top: 4px; padding-right: 8px; font-size: 14px; line-height: 1.55; color: var(--f75)">Ask two questions of every task: is it urgent, and is it important? Do the urgent and important now. Schedule the important. Delegate the urgent. Drop the rest.</p>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+var open = (this.state && typeof this.state.tipOpen === 'boolean') ? this.state.tipOpen : false;
+var self = this;
+var tip = { tipOpen: open, tipExpanded: open ? 'true' : 'false', toggleTip: function () { self.setState({ tipOpen: !open }); } };
+return tip;
+}
+}
+</script>
+</body>
+</html>
