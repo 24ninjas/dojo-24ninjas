@@ -14,7 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BottomNav } from "../components/BottomNav";
 import { Toaster } from "../components/ui/sonner";
-import { themeInitScript } from "../lib/theme";
+import { themeInitScript, useThemeSync } from "../lib/theme";
 
 function NotFoundComponent() {
   return (
@@ -134,6 +134,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useThemeSync();
 
   return (
     <QueryClientProvider client={queryClient}>

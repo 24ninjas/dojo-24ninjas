@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /*
  * Light / dark mode (FR-14). A device preference, not student data, so it lives in
@@ -65,6 +65,14 @@ function subscribe(l: () => void) {
     mq?.removeEventListener?.("change", onSystem);
     window.removeEventListener("storage", onStorage);
   };
+}
+
+/**
+ * Keep the page in step with the phone's light/dark setting (when the student hasn't
+ * picked one) and with changes made in another tab. Mount once, at the app root.
+ */
+export function useThemeSync() {
+  useEffect(() => subscribe(() => {}), []);
 }
 
 /** Current dark-mode state and a setter. Renders as light on the server. */
