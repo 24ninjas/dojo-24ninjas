@@ -1,0 +1,214 @@
+# Dojo: development guide
+
+How Dojo is built, how to add a tool, how to test it, and the decisions behind it.
+Read this, `AGENTS.md` and `docs/PRD.md` before changing code. Mockups are in
+`docs/mockups/`, design tokens in `docs/design/tokens.json`.
+
+## Ground rules
+
+- **No backend, no login, no analytics.** All student data stays in the browser
+  (IndexedDB). Never send student content anywhere.
+- **Lovable syncs `main`.** Never force-push or rewrite pushed history. Keep `main`
+  building. Run one session (or the Lovable editor) at a time that pushes to `main`.
+- **Don't edit** `vite.config.ts` plugins, `src/routeTree.gen.ts` or other generated
+  files. Lovable regenerates them.
+- **Mobile first:** Android Chrome at 390px, touch targets at least 44px.
+- **Look:** hairline borders, 20px cards, pill buttons, no shadows, moss `#4a5d3a`
+  primary, brown `#8b5e3c` secondary, Space Grotesk headings, Inter body, Lucide icons
+  (2px stroke), no emoji.
+
+## Stack
+
+TanStack Start (React 19, TanStack Router, server-side rendering), Tailwind CSS v4,
+shadcn/ui, date-fns, zod, sonner (toasts), vaul (bottom sheets). Lovable publishes it
+as a Cloudflare Worker (`.output/server`) with static files in `.output/public`.
+Package manager: bun (`bun.lock`).
+
+## Where things live
+
+```
+src/
+  routes/                 pages: / (Home), /today, /settings, /tools/$toolId
+  tools/                  one folder per tool, plus the registry
+    index.ts              the registry: add a tool here; the first is full width on Home
+    types.ts              the Tool type
+    <id>/index.ts         the tool's registry entry (name, icon, tip, Page, useStatus)
+    <id>/*.ts             pure logic (no React), with tests in __tests__/
+    <id>/store.ts         the tool's storage hooks
+    <id>/<Name>.tsx       the screen
+  components/             shared UI: ToolHeader + BulbTip, Chip, TodayView, Nudges,
+                          settings/*, TodayDate; ui/ is shadcn
+  lib/
+    storage/              IndexedDB layer, useStored hook, backup/restore, persist
+    theme.ts              light/dark
+    reminders.ts          backup reminder rules (FR-11)
+    install.ts            add-to-home-screen (FR-13)
+    pwa.ts                registers the service worker
+  styles.css              all design tokens (Tailwind v4: no tailwind.config.js)
+public/
+  sw.js                   service worker (offline)
+  manifest.webmanifest    PWA manifest
+  icons/                  app icons, drawn from the Home logo
+```
+
+## Adding a tool
+
+1. Create `src/tools/<id>/`. The `id` becomes the URL (`/tools/<id>`) and the storage
+   namespace, so it must be unique and contain no `/`.
+2. Put the technique's logic in a plain `.ts` file with no React, and test it in
+   `__tests__/`. Every existing tool does this (`engine.ts`, `smart.ts`, `matrix.ts`,
+   `habits.ts`, `spaced.ts`).
+3. Add `store.ts` with hooks such as
+   `useStored<MyType[]>("<id>", "items", [])`. Only ever store under your own `id`.
+4. Build the screen as a component. The page header (back button, title, bulb tip) is
+   added for you by `ToolHeader`; render only the body.
+5. In `<id>/index.ts`, export `tool: Tool` with `id`, `name`, a Lucide `icon`, a static
+   `status`, the `tip` (technique name, origin line, about three lines of "what and
+   why"), `Page` and, optionally, `useStatus` (a hook returning the Home tile's live
+   line, e.g. "3 revisions due").
+6. Add it to the array in `src/tools/index.ts`.
+
+That's all. Routing, the Home tile, the bulb tip (which opens by itself on a first
+visit), backup and restore, and offline caching all pick the new tool up automatically.
+Adding it to Today is a deliberate, separate change in `components/TodayView.tsx`.
+
+## Data and storage
+
+- **One IndexedDB database** called `dojo`, with one key-value store. Keys are
+  `<namespace>/<key>`. A namespace is a tool id, `app` (app settings) or `meta`
+  (bookkeeping, which is left out of backups).
+- **`useStored(ns, key, initial)`** returns `[value, setValue, ready]`. Values are
+  cached in memory, synced across tabs (BroadcastChannel), and safe under
+  server-side rendering (they return `initial` on the server). Render nothing, or a
+  placeholder, until `ready`, so a first render never shows an empty state by mistake.
+- **The first time a tool saves something**, Dojo calls `navigator.storage.persist()`
+  and records `meta/firstUseAt`. Saves to `app` and `meta` don't count.
+- **Theme** lives in `localStorage` (`dojo:theme`), not IndexedDB, so a tiny inline
+  script can set the class before the first paint. It's a device preference, so it
+  isn't in backups.
+
+Keys in use:
+
+| Namespace | Keys |
+| --- | --- |
+| `focus-timer` | `timer`, `prefs` (durations, keepAwake, alerts), `sessions`, `label` |
+| `goal-builder` | `goals`, `draft` |
+| `task-list` | `tasks` |
+| `habit-tracker` | `habit`, `past` |
+| `revision-planner` | `topics` |
+| `app` | `tipSeen:<toolId>`, `backupInterval`, `installDismissed` |
+| `meta` | `lastBackupAt`, `firstUseAt`, `backupMilestone`, `backupSnoozedUntil` |
+
+**Changing a stored shape:** students keep old data on their phones and in backup
+files, so read old shapes gracefully (default any missing fields). A backup file is
+`{ app: "dojo", format: 1, exportedAt, data: { <ns>: { <key>: value } } }`. Bump
+`BACKUP_FORMAT` in `lib/storage/backup.ts` only for a breaking change, and add a
+migration when you do.
+
+## Offline and install (PWA)
+
+- **The manifest** makes Dojo installable. **The service worker** (`public/sw.js`)
+  makes it open with no internet:
+  - Pages come from the network first, with the cached copy used when offline.
+  - Hashed `/assets/` files and Google Fonts come from the cache first.
+- **After the first online visit,** the app sends its routes (built from the tool
+  registry) to the worker. The worker fetches every route's HTML, follows every
+  `/assets/` file and chunk import, and caches all of it. A page that uses files the
+  worker doesn't know (that is, a new deploy) triggers the same warm-up again, and
+  files from old builds are dropped.
+- **Registered only in production builds and only outside iframes**, never in
+  `vite dev` or the Lovable editor preview.
+- **Bump `VERSION` in `sw.js`** only to throw away every cache after changing the
+  worker's logic.
+- After a deploy, a student's first open can still show the previous build; the
+  next open shows the new one. That's normal for offline apps.
+
+## Commands
+
+```bash
+bun install
+```
+
+```bash
+bun run test
+```
+
+```bash
+npx tsc --noEmit
+```
+
+```bash
+npx eslint .
+```
+
+```bash
+bun run build
+```
+
+Lint currently shows 6 warnings, all in shadcn's `src/components/ui/` files. Leave
+them, and add no new ones. Run Prettier on files you change, but don't reformat
+`src/routes/README.md`.
+
+**Dev server.** In Claude's cloud machines, listening on IPv6 fails, so pass an
+IPv4 host:
+
+```bash
+npx vite dev --host 127.0.0.1 --port 5173
+```
+
+**Testing the real production build** (needed for the service worker and offline):
+`vite preview` doesn't work, because the build is a Cloudflare Worker. Build, then
+run Wrangler from the repo root (where `.wrangler/deploy/config.json` points it at
+the build). Don't add Wrangler to `package.json`.
+
+```bash
+bun run build && npx -y wrangler@4 dev --ip 127.0.0.1 --port 8787
+```
+
+**Browser checks** use the preinstalled Playwright and Chromium at a 390×844
+viewport. Useful tricks:
+
+- `page.clock.setFixedTime(...)` or `clock.install()` with `runFor()` to test dates,
+  streaks and the timer without waiting.
+- `context.setOffline(true)` for airplane mode, after waiting until the
+  `dojo-meta-v1` cache's `/__dojo/state` entry lists some assets.
+- `await import('/src/lib/storage/index.ts')` in `page.evaluate` (dev server only) to
+  seed data.
+- CDP `Page.getInstallabilityErrors` should return `[]`.
+
+## Decisions to know (and maybe revisit)
+
+- **Backup on Android goes out as `.txt`.** Chrome's share sheet refuses `.json`, so
+  `shareBackup` tries `.json`, then the same JSON as `.txt`, then a download. Restore
+  accepts both.
+- **Backup reminder** (the PRD's open question) does both: every 14 days (7 days or
+  off in Settings) since the last backup or first use, and after milestones (a new
+  goal, every 7-day habit streak). "Later" snoozes the time-based reminder for 3 days;
+  milestones still show.
+- **Install prompt:** Chrome's `beforeinstallprompt` is captured as soon as the app
+  loads. The Home card appears only after first real use; iPhone gets Share → Add to
+  Home Screen steps. Installing asks for persistent storage again.
+- **Task List:** a plain tap opens the task sheet (the PRD's "tap to move"). The
+  mockup's "tap and hold" was dropped because students wouldn't find it. New tasks
+  default to Important and not Urgent (Schedule).
+- **Revision Planner:** revisions fall due on day 1, 3, 7, 14 and 30 after studying.
+  If one is done late, the next keeps its usual gap from that revision, so one missed
+  day doesn't make everything due at once. The rule is in `nextDue` in `spaced.ts`.
+- **Habit Tracker:** one habit at a time. "Did 2-min" counts for the streak. Days done
+  this month count today only once it's done. Students can tap a past day to fix a
+  forgotten tick.
+- **Focus Timer:** time is stored as an end timestamp, not a countdown, so it survives
+  Android throttling a background tab and reloads. Breaks start by themselves; the
+  next focus waits for Start. There are no background alerts (FR-04).
+- **Dates:** "today" headers render in the browser only (`TodayDate`), because the
+  server runs on UTC time and would show yesterday's date in India after 6:30 pm.
+- **Example goals and habits** are placeholder wording in `goal-builder/smart.ts` and
+  `habit-tracker/habits.ts`.
+- **Still open in the PRD:** the final name and web address, and languages (English
+  only for now).
+
+## Not yet verified on a real phone
+
+The install flow, airplane mode on a device, the Focus Timer chime and vibration,
+Screen Wake Lock, and sharing the backup to Drive or WhatsApp were tested in desktop
+Chromium with stubs, not on Android or iPhone.
