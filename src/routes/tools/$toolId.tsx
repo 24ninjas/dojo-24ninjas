@@ -37,7 +37,7 @@ function ToolPage() {
     <div className="mx-auto max-w-md pb-28">
       <ToolHeader tool={tool} />
       <main className="px-6 pt-3.5">
-        <p className="text-muted-foreground">Coming soon.</p>
+        {tool.Page ? <tool.Page /> : <p className="text-muted-foreground">Coming soon.</p>}
       </main>
     </div>
   );

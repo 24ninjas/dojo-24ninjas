@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
 
 /** Short "what and why" card behind each tool's bulb button (FR-03). */
@@ -15,6 +16,11 @@ export type Tool = {
   id: string;
   name: string;
   icon: LucideIcon;
+  /** Status line on the Home tile until the tool has live data. */
   status: string;
   tip: ToolTip;
+  /** The tool's screen, below the shared header. Tools without one show "Coming soon". */
+  Page?: ComponentType;
+  /** Live one-line status for the Home tile (FR-01), e.g. "2 sessions today · 50 min". */
+  useStatus?: () => string;
 };

@@ -20,8 +20,13 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+const noLiveStatus = () => undefined;
+
 function ToolCard({ tool, wide }: { tool: Tool; wide?: boolean }) {
   const Icon = tool.icon;
+  // Each tool's hook is fixed for the life of the card, so this obeys the rules of hooks.
+  const useStatus = tool.useStatus ?? noLiveStatus;
+  const status = useStatus() ?? tool.status;
   return (
     <Link
       to="/tools/$toolId"
@@ -37,7 +42,7 @@ function ToolCard({ tool, wide }: { tool: Tool; wide?: boolean }) {
         <h2 className={`font-heading font-semibold ${wide ? "text-xl" : "text-base"}`}>
           {tool.name}
         </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{tool.status}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{status}</p>
       </div>
     </Link>
   );

@@ -7,9 +7,13 @@ type Updater<T> = T | ((prev: T) => T);
 // Last known value per ns/key, so a second component (or a remount) sees data at once.
 const cache = new Map<string, unknown>();
 const ck = (ns: string, key: string) => `${ns}/${key}`;
+// Bumped on every local write. A read that started before a write must not overwrite
+// the newer value when it lands; the write's own change notice triggers a fresh read.
+const writeSeq = new Map<string, number>();
 
 export function __clearStoredCacheForTests() {
   cache.clear();
+  writeSeq.clear();
 }
 
 /**
@@ -17,7 +21,9 @@ export function __clearStoredCacheForTests() {
  * triggers the one-time "protect my storage" request.
  */
 export async function saveStored<T>(ns: string, key: string, value: T) {
-  cache.set(ck(ns, key), value);
+  const k = ck(ns, key);
+  cache.set(k, value);
+  writeSeq.set(k, (writeSeq.get(k) ?? 0) + 1);
   await setItem(ns, key, value);
   if (ns !== META_NS && ns !== "app") void requestPersist();
 }
@@ -36,10 +42,11 @@ export function useStored<T>(ns: string, key: string, initial: T) {
 
   useEffect(() => {
     let alive = true;
-    const load = () =>
-      getItem<T>(ns, key)
+    const load = () => {
+      const seq = writeSeq.get(k);
+      return getItem<T>(ns, key)
         .then((v) => {
-          if (!alive) return;
+          if (!alive || writeSeq.get(k) !== seq) return;
           const next = v === undefined ? initialRef.current : v;
           if (v !== undefined) cache.set(k, v);
           else cache.delete(k);
@@ -47,6 +54,7 @@ export function useStored<T>(ns: string, key: string, initial: T) {
           setReady(true);
         })
         .catch(() => alive && setReady(true));
+    };
     void load();
     const unsub = subscribe(ns, key, () => void load());
     return () => {
