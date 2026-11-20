@@ -128,7 +128,8 @@ function RestoreRow() {
         Restore
       </Button>
       <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
-        <AlertDialogContent>
+        {/* Brand: 20px card, and a margin on narrow phones. */}
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-[20px]">
           <AlertDialogHeader className="text-left">
             <AlertDialogTitle>Replace your data?</AlertDialogTitle>
             <AlertDialogDescription>

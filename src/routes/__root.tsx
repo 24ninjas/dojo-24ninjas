@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -140,7 +140,11 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <BottomNav />
-      <Toaster position="top-center" />
+      <Toaster
+        position="top-center"
+        // Brand: 20px cards and Inter. Sonner reads its radius from this variable.
+        style={{ "--border-radius": "20px", fontFamily: "var(--font-sans)" } as CSSProperties}
+      />
     </QueryClientProvider>
   );
 }

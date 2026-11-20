@@ -191,3 +191,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Brand rule: no shadows. Sonner ships its own toast shadow outside Tailwind. */
+[data-sonner-toaster] [data-sonner-toast][data-styled] {
+  box-shadow: none;
+}
