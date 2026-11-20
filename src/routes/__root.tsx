@@ -17,6 +17,7 @@ import { Toaster } from "../components/ui/sonner";
 import { themeInitScript, useThemeSync } from "../lib/theme";
 // Starts listening for the browser's install prompt as soon as the app loads.
 import "../lib/install";
+import { registerServiceWorker } from "../lib/pwa";
 
 function NotFoundComponent() {
   return (
@@ -87,6 +88,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#fcfcfc" },
+      // Installed on iPhone: open full screen with the app's own name.
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Dojo" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "Dojo by 24ninjas" },
       { name: "description", content: "Train daily. Unlock ninja mode. No login, no tracking." },
       { name: "author", content: "24ninjas" },
@@ -110,6 +116,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/icons/icon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -137,6 +146,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useThemeSync();
+  useEffect(() => void registerServiceWorker(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
