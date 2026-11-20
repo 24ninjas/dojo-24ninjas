@@ -196,3 +196,13 @@
 [data-sonner-toaster] [data-sonner-toast][data-styled] {
   box-shadow: none;
 }
+
+/* Toast actions (Undo) as moss pills, like every other button. */
+[data-sonner-toaster] [data-sonner-toast][data-styled] [data-button] {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
