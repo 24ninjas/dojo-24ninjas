@@ -1,0 +1,69 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { META_NS, getItem, setItem, subscribe } from "./db";
+import { requestPersist } from "./persist";
+
+type Updater<T> = T | ((prev: T) => T);
+
+// Last known value per ns/key, so a second component (or a remount) sees data at once.
+const cache = new Map<string, unknown>();
+const ck = (ns: string, key: string) => `${ns}/${key}`;
+
+export function __clearStoredCacheForTests() {
+  cache.clear();
+}
+
+/**
+ * Write a value and keep the cache in step. Saving real data from a tool also
+ * triggers the one-time "protect my storage" request.
+ */
+export async function saveStored<T>(ns: string, key: string, value: T) {
+  cache.set(ck(ns, key), value);
+  await setItem(ns, key, value);
+  if (ns !== META_NS && ns !== "app") void requestPersist();
+}
+
+/**
+ * React state backed by IndexedDB, namespaced by tool id.
+ * Returns [value, setValue, ready]; `ready` turns true once the stored value has loaded.
+ * During server rendering and before load it returns `initial`.
+ */
+export function useStored<T>(ns: string, key: string, initial: T) {
+  const k = ck(ns, key);
+  const has = cache.has(k);
+  const [value, setValue] = useState<T>(has ? (cache.get(k) as T) : initial);
+  const [ready, setReady] = useState(has);
+  const initialRef = useRef(initial);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      getItem<T>(ns, key)
+        .then((v) => {
+          if (!alive) return;
+          const next = v === undefined ? initialRef.current : v;
+          if (v !== undefined) cache.set(k, v);
+          else cache.delete(k);
+          setValue(next);
+          setReady(true);
+        })
+        .catch(() => alive && setReady(true));
+    void load();
+    const unsub = subscribe(ns, key, () => void load());
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, [ns, key, k]);
+
+  const update = useCallback(
+    (u: Updater<T>) => {
+      const prev = (cache.has(k) ? cache.get(k) : initialRef.current) as T;
+      const next = typeof u === "function" ? (u as (p: T) => T)(prev) : u;
+      setValue(next);
+      return saveStored(ns, key, next);
+    },
+    [ns, key, k],
+  );
+
+  return [value, update, ready] as const;
+}

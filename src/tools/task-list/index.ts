@@ -6,4 +6,9 @@ export const tool: Tool = {
   name: "Task List",
   icon: ListChecks,
   status: "No tasks yet",
+  tip: {
+    title: "Eisenhower Matrix",
+    origin: "Urgent vs important",
+    body: "Ask two questions of every task: is it urgent, and is it important? Do the urgent and important now. Schedule the important. Delegate the urgent. Drop the rest.",
+  },
 };

@@ -6,4 +6,9 @@ export const tool: Tool = {
   name: "Goal Builder",
   icon: Target,
   status: "No goals yet",
+  tip: {
+    title: "SMART goals",
+    origin: "George T. Doran · 1981",
+    body: "A vague goal is hard to act on. Make it Specific, Measurable, Achievable, Relevant and Time-bound, and you know exactly what to do and by when.",
+  },
 };

@@ -18,3 +18,18 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+
+// In-memory IndexedDB for storage tests; each test gets a fresh, empty database.
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { beforeEach } from "vitest";
+import { __resetForTests } from "@/lib/storage/db";
+import { __resetPersistForTests } from "@/lib/storage/persist";
+import { __clearStoredCacheForTests } from "@/lib/storage/useStored";
+
+beforeEach(() => {
+  __resetForTests();
+  __resetPersistForTests();
+  __clearStoredCacheForTests();
+  globalThis.indexedDB = new IDBFactory();
+});

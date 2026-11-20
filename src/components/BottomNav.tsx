@@ -9,17 +9,22 @@ const tabs = [
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+    >
       <ul className="mx-auto grid max-w-md grid-cols-3">
         {tabs.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <Link
               to={to}
               activeOptions={{ exact: to === "/" }}
-              className="flex flex-col items-center gap-1 py-3 text-xs text-muted-foreground"
-              activeProps={{ className: "text-primary font-medium" }}
+              className="group flex min-h-14 flex-col items-center justify-center gap-1 py-1.5 text-xs font-medium text-foreground/70"
+              activeProps={{ className: "text-primary-ink! font-semibold", "aria-current": "page" }}
             >
-              <Icon size={22} strokeWidth={2} />
+              <span className="flex h-[30px] w-14 items-center justify-center rounded-full group-aria-[current=page]:bg-primary/10 dark:group-aria-[current=page]:bg-primary/40">
+                <Icon size={20} strokeWidth={2} aria-hidden />
+              </span>
               {label}
             </Link>
           </li>
