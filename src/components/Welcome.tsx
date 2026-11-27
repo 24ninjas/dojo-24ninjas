@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { META_NS, useStored } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { useWelcomeSeen } from "@/lib/welcome";
 import { tools } from "@/tools";
@@ -12,9 +11,7 @@ import { Logo } from "./Logo";
  * Welcome tour for new students: what Dojo is, one card per tool (from the registry,
  * so new tools join by themselves), then on to Today.
  *
- * See `useWelcomeSeen`: a student who already used a tool before
- * the tour existed (meta/firstUseAt set) counts as having seen it. Settings sets it to
- * false to show the tour again.
+ * Shown once to every student, new or existing (see `useWelcomeSeen`).
  */
 
 type Card = { key: string; icon: ReactNode; kicker: string; title: string; body: ReactNode };
@@ -72,15 +69,13 @@ const cards: Card[] = [
 
 export function Welcome() {
   const [seen, setSeen, ready] = useWelcomeSeen();
-  const [firstUse, , firstUseReady] = useStored<string | null>(META_NS, "firstUseAt", null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [i, setI] = useState(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   // Only on Today: a deep link into a tool goes straight to that tool.
-  const show =
-    ready && firstUseReady && pathname === "/" && (seen === false || (seen === null && !firstUse));
+  const show = ready && pathname === "/" && seen !== true;
 
   useEffect(() => {
     if (show) titleRef.current?.focus();

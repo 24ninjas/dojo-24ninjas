@@ -211,9 +211,9 @@ viewport. Useful tricks:
   hidden. The Focus row ("Start focus") shows only once there are open tasks or a
   focus session today. The newest goal still in progress is shown at the top.
 - **Welcome tour** shows on `/` to new students: an intro card, one card per tool
-  (built from the registry and each tool's tip), then Today. `app/welcomeSeen` is null
-  until decided; students who already have data (`meta/firstUseAt`) skip it. Settings
-  → Welcome tour sets it to false to replay it.
+  (built from the registry and each tool's tip), then Today. It shows once to every
+  student, existing ones included, until `app/welcomeSeen` is true (Next to the end,
+  Skip, or Go to Today). Settings → Welcome tour sets it to false to replay it.
 - **Header and footer** are shared: `AppHeader` (logo, "dojo", theme switch) sits on
   every page, and the "By 24ninjas. No login…" line is part of the fixed bottom nav,
   so pages use `pb-32` to clear it.
