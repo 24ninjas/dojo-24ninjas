@@ -24,10 +24,10 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   return (
-    <div className="mx-auto max-w-md pb-28">
-      <header className="px-6 pt-4">
+    <div className="mx-auto max-w-md pb-32">
+      <header className="px-6 pt-3">
         <p className="text-xs leading-4 tracking-[0.3em] text-foreground/60 uppercase">Settings</p>
-        <h1 className="mt-1.5 text-[30px] leading-[1.05] font-bold">
+        <h1 className="mt-2 text-[30px] leading-[1.05] font-bold">
           Your dojo, <span className="text-primary-ink">your</span> way.
         </h1>
       </header>
@@ -35,9 +35,7 @@ function SettingsPage() {
         <AppSettings />
         <FocusSettings />
         <DataSettings />
-        <p className="px-1 text-xs leading-normal text-foreground/60">
-          Dojo by 24ninjas · v0.1 · No login. No tracking. Your data never leaves this phone.
-        </p>
+        <p className="px-1 text-xs leading-normal text-foreground/60">Dojo v0.1</p>
       </main>
     </div>
   );

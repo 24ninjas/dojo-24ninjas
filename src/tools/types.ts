@@ -21,6 +21,6 @@ export type Tool = {
   tip: ToolTip;
   /** The tool's screen, below the shared header. Tools without one show "Coming soon". */
   Page?: ComponentType;
-  /** Live one-line status for the Home tile (FR-01), e.g. "2 sessions today · 50 min". */
+  /** Live one-line status for the Tools tile (FR-01), e.g. "2 sessions today · 50 min". */
   useStatus?: () => string;
 };

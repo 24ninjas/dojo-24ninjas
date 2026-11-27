@@ -26,8 +26,8 @@ export const Route = createFileRoute("/tools/$toolId")({
   notFoundComponent: () => (
     <main className="mx-auto max-w-md px-5 pt-8">
       <p>Tool not found.</p>
-      <Link to="/" className="text-primary underline">
-        Back home
+      <Link to="/tools" className="text-primary underline">
+        See all tools
       </Link>
     </main>
   ),
@@ -37,7 +37,7 @@ function ToolPage() {
   const { toolId } = Route.useParams();
   const tool = getTool(toolId)!; // the loader already threw notFound for unknown ids
   return (
-    <div className="mx-auto max-w-md pb-28">
+    <div className="mx-auto max-w-md pb-32">
       <ToolHeader tool={tool} />
       <main className="px-6 pt-3.5">
         {tool.Page ? <tool.Page /> : <p className="text-muted-foreground">Coming soon.</p>}

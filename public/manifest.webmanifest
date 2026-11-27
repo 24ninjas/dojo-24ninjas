@@ -17,7 +17,7 @@
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Today", "url": "/today", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Tools", "url": "/tools", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Focus Timer", "url": "/tools/focus-timer", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

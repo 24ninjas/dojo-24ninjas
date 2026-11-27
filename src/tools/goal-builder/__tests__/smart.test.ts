@@ -92,7 +92,7 @@ describe("saved goals", () => {
     expect(deadlineText(g, new Date(2026, 11, 22))).toBe("By 20 Dec · 2 days late");
   });
 
-  it("summarises goals for the Home tile", () => {
+  it("summarises goals for the Tools tile", () => {
     expect(statusLine([])).toBe("No goals yet");
     expect(statusLine([setProgress(g, 24)])).toBe("1 goal · 40% done");
     expect(statusLine([g, { ...g, id: "g2" }])).toBe("2 goals in progress");
