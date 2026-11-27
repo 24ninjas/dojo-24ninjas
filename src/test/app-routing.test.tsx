@@ -14,4 +14,12 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("serves Today at /, the tools grid at /tools and a tool at /tools/<id>", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/").at(-1)?.routeId).toBe("/");
+    expect(router.matchRoutes("/tools").at(-1)?.routeId).toBe("/tools/");
+    expect(router.matchRoutes("/tools/focus-timer").at(-1)?.routeId).toBe("/tools/$toolId");
+  });
 });

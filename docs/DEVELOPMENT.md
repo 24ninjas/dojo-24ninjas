@@ -28,27 +28,30 @@ Package manager: bun (`bun.lock`).
 
 ```
 src/
-  routes/                 pages: / (Home), /today, /settings, /tools/$toolId
+  routes/                 pages: / (Today), /tools (the tools grid), /tools/$toolId,
+                          /settings; /today redirects to /
   tools/                  one folder per tool, plus the registry
-    index.ts              the registry: add a tool here; the first is full width on Home
+    index.ts              the registry: add a tool here; the first is full width on Tools
     types.ts              the Tool type
     <id>/index.ts         the tool's registry entry (name, icon, tip, Page, useStatus)
     <id>/*.ts             pure logic (no React), with tests in __tests__/
     <id>/store.ts         the tool's storage hooks
     <id>/<Name>.tsx       the screen
-  components/             shared UI: ToolHeader + BulbTip, Chip, TodayView, Nudges,
-                          settings/*, TodayDate; ui/ is shadcn
+  components/             shared UI: AppHeader (logo + theme, on every page), BottomNav
+                          (with the footer line), Welcome (tour), ToolHeader + BulbTip,
+                          Chip, TodayView, Nudges, settings/*, TodayDate; ui/ is shadcn
   lib/
     storage/              IndexedDB layer, useStored hook, backup/restore, persist
     theme.ts              light/dark
     reminders.ts          backup reminder rules (FR-11)
     install.ts            add-to-home-screen (FR-13)
+    welcome.ts            whether the welcome tour was seen
     pwa.ts                registers the service worker
   styles.css              all design tokens (Tailwind v4: no tailwind.config.js)
 public/
   sw.js                   service worker (offline)
   manifest.webmanifest    PWA manifest
-  icons/                  app icons, drawn from the Home logo
+  icons/                  app icons, drawn from the Dojo logo
 ```
 
 ## Adding a tool
@@ -64,11 +67,11 @@ public/
    added for you by `ToolHeader`; render only the body.
 5. In `<id>/index.ts`, export `tool: Tool` with `id`, `name`, a Lucide `icon`, a static
    `status`, the `tip` (technique name, origin line, about three lines of "what and
-   why"), `Page` and, optionally, `useStatus` (a hook returning the Home tile's live
+   why"), `Page` and, optionally, `useStatus` (a hook returning the Tools tile's live
    line, e.g. "3 revisions due").
 6. Add it to the array in `src/tools/index.ts`.
 
-That's all. Routing, the Home tile, the bulb tip (which opens by itself on a first
+That's all. Routing, the Tools tile, the welcome tour card, the bulb tip (which opens by itself on a first
 visit), backup and restore, and offline caching all pick the new tool up automatically.
 Adding it to Today is a deliberate, separate change in `components/TodayView.tsx`.
 
@@ -96,7 +99,7 @@ Keys in use:
 | `task-list` | `tasks` |
 | `habit-tracker` | `habit`, `past` |
 | `revision-planner` | `topics` |
-| `app` | `tipSeen:<toolId>`, `backupInterval`, `installDismissed` |
+| `app` | `tipSeen:<toolId>`, `backupInterval`, `installDismissed`, `welcomeSeen` |
 | `meta` | `lastBackupAt`, `firstUseAt`, `backupMilestone`, `backupSnoozedUntil` |
 
 **Changing a stored shape:** students keep old data on their phones and in backup
@@ -186,7 +189,7 @@ viewport. Useful tricks:
   goal, every 7-day habit streak). "Later" snoozes the time-based reminder for 3 days;
   milestones still show.
 - **Install prompt:** Chrome's `beforeinstallprompt` is captured as soon as the app
-  loads. The Home card appears only after first real use; iPhone gets Share → Add to
+  loads. The Today card appears only after first real use; iPhone gets Share → Add to
   Home Screen steps. Installing asks for persistent storage again.
 - **Task List:** a plain tap opens the task sheet (the PRD's "tap to move"). The
   mockup's "tap and hold" was dropped because students wouldn't find it. New tasks
@@ -200,6 +203,20 @@ viewport. Useful tricks:
 - **Focus Timer:** time is stored as an end timestamp, not a countdown, so it survives
   Android throttling a background tab and reloads. Breaks start by themselves; the
   next focus waits for Start. There are no background alerts (FR-04).
+- **Today is the home page** (`/`); the tools grid moved to `/tools`, and `/today`
+  redirects to `/` for old links and installed shortcuts. A tool's back button goes
+  back in history, or to Tools when the tool was opened directly.
+- **Today's empty states are the call to action:** an empty section shows one big
+  card that opens the tool ("Start adding your tasks"), and its small header link is
+  hidden. The Focus row ("Start focus") shows only once there are open tasks or a
+  focus session today. The newest goal still in progress is shown at the top.
+- **Welcome tour** shows on `/` to new students: an intro card, one card per tool
+  (built from the registry and each tool's tip), then Today. `app/welcomeSeen` is null
+  until decided; students who already have data (`meta/firstUseAt`) skip it. Settings
+  → Welcome tour sets it to false to replay it.
+- **Header and footer** are shared: `AppHeader` (logo, "dojo", theme switch) sits on
+  every page, and the "By 24ninjas. No login…" line is part of the fixed bottom nav,
+  so pages use `pb-32` to clear it.
 - **Dates:** "today" headers render in the browser only (`TodayDate`), because the
   server runs on UTC time and would show yesterday's date in India after 6:30 pm.
 - **Example goals and habits** are placeholder wording in `goal-builder/smart.ts` and

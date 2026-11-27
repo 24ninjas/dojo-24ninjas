@@ -1,9 +1,11 @@
+import { useNavigate } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IOS_STEPS, MENU_STEPS, useInstall } from "@/lib/install";
 import { useStored } from "@/lib/storage";
 import { useTheme } from "@/lib/theme";
 import { DEFAULT_PREFS, NS as FOCUS_NS, type FocusPrefs } from "@/tools/focus-timer/store";
+import { useWelcomeSeen } from "@/lib/welcome";
 import { SettingsGroup, SettingsRow, SwitchRow } from "./SettingsGroup";
 
 function InstallRow() {
@@ -32,12 +34,32 @@ function InstallRow() {
   );
 }
 
+function WelcomeRow() {
+  const [, setSeen] = useWelcomeSeen();
+  const navigate = useNavigate();
+  return (
+    <SettingsRow label="Welcome tour" hint="What Dojo is and how each tool helps">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          void setSeen(false);
+          void navigate({ to: "/" });
+        }}
+      >
+        Show
+      </Button>
+    </SettingsRow>
+  );
+}
+
 export function AppSettings() {
   const { dark, setDark } = useTheme();
   return (
     <SettingsGroup title="App">
       <SwitchRow id="dark" label="Dark mode" checked={dark} onChange={setDark} />
       <InstallRow />
+      <WelcomeRow />
     </SettingsGroup>
   );
 }

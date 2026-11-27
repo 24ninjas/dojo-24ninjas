@@ -7,11 +7,8 @@ import { getItem, setItem } from "@/lib/storage";
 
 // The header's back button is a router Link; a plain anchor is enough here.
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to, ...p }: { children: React.ReactNode; to: string }) => (
-    <a href={to} {...p}>
-      {children}
-    </a>
-  ),
+  useRouter: () => ({ history: { back: vi.fn() }, navigate: vi.fn() }),
+  useCanGoBack: () => false,
 }));
 
 const tool = tools[0]!;

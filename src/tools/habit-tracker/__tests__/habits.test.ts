@@ -109,7 +109,7 @@ describe("habit tracker", () => {
     expect(nudge(newHabit(EXAMPLES[0]!, today, "h"), today).level).toBe("ok");
   });
 
-  it("summarises the habit for the Home tile", () => {
+  it("summarises the habit for the Tools tile", () => {
     const h = mockupHabit();
     expect(statusLine(null, today)).toBe("No habits yet");
     expect(statusLine(h, today)).toBe("5-day streak · do it today");

@@ -12,7 +12,9 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
+import { Welcome } from "../components/Welcome";
 import { Toaster } from "../components/ui/sonner";
 import { themeInitScript, useThemeSync } from "../lib/theme";
 // Starts listening for the browser's install prompt as soon as the app loads.
@@ -33,7 +35,7 @@ function NotFoundComponent() {
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            Go to Today
           </Link>
         </div>
       </div>
@@ -151,8 +153,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <AppHeader />
       <Outlet />
       <BottomNav />
+      <Welcome />
       <Toaster
         position="top-center"
         // Brand: 20px cards and Inter. Sonner reads its radius from this variable.

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import type { Tool } from "@/tools/types";
 import { useStored } from "@/lib/storage";
 import { BulbButton, TipCard } from "./BulbTip";
 
 /**
- * Header for every tool page: back to Home, the tool name and its bulb tip.
+ * Header for every tool page: back (to where the student came from, else Tools), the tool name and its bulb tip.
  * The tip opens by itself the first time a student opens the tool (UC-02),
  * then only when they tap the bulb.
  */
@@ -16,6 +16,12 @@ export function ToolHeader({ tool }: { tool: Tool }) {
   const [open, setOpen] = useState(false);
   const [openedByTap, setOpenedByTap] = useState(false);
   const [seen, setSeen, ready] = useStored("app", `tipSeen:${tool.id}`, false);
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const back = () => {
+    if (canGoBack) router.history.back();
+    else void router.navigate({ to: "/tools" });
+  };
 
   useEffect(() => {
     if (ready && !seen) {
@@ -36,14 +42,15 @@ export function ToolHeader({ tool }: { tool: Tool }) {
 
   return (
     <header className="relative">
-      <div className="flex items-center gap-1.5 pt-2 pr-4 pl-2.5">
-        <Link
-          to="/"
-          aria-label="Back to home"
+      <div className="flex items-center gap-1.5 pt-1 pr-4 pl-2.5">
+        <button
+          type="button"
+          onClick={back}
+          aria-label="Back"
           className="flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft size={20} strokeWidth={2} aria-hidden />
-        </Link>
+        </button>
         <h1 className="flex-1 truncate text-[22px] leading-7 font-bold">{tool.name}</h1>
         <BulbButton open={open} onToggle={toggle} controls={tipId} buttonRef={bulbRef} />
       </div>

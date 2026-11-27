@@ -7,7 +7,7 @@
  */
 import { tools } from "@/tools";
 
-export const appRoutes = () => ["/", "/today", "/settings", ...tools.map((t) => `/tools/${t.id}`)];
+export const appRoutes = () => ["/", "/tools", "/settings", ...tools.map((t) => `/tools/${t.id}`)];
 
 export async function registerServiceWorker() {
   if (!import.meta.env.PROD || typeof navigator === "undefined" || !("serviceWorker" in navigator))
