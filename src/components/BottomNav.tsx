@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, LayoutGrid, Settings } from "lucide-react";
 
 const tabs = [
-  { to: "/", label: "Today", icon: CalendarDays },
   { to: "/tools", label: "Tools", icon: LayoutGrid },
+  { to: "/", label: "Today", icon: CalendarDays },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
