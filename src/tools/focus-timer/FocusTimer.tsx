@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Check,
@@ -25,105 +25,48 @@ import {
 import { RingCheck, useRise } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
-import { useStored } from "@/lib/storage";
 import { topToday } from "@/tools/task-list/matrix";
 import { useTasks } from "@/tools/task-list/store";
 import { cn } from "@/lib/utils";
-import { playAlert, unlockAudio } from "./alerts";
+import { unlockAudio } from "./alerts";
 import {
-  DEFAULT_DURATIONS,
   DURATION_LIMITS,
+  PHASE_LABEL,
   ROUNDS,
-  addSession,
   clampDuration,
   formatClock,
-  initialState,
   pause,
   phaseMs,
   remaining,
   reset,
   skip,
   start,
-  tick,
   withDurations,
   type Durations,
-  type Session,
-  type TimerEvent,
   type TimerState,
 } from "./engine";
-import { useWakeLock } from "./useWakeLock";
-import { DEFAULT_PREFS, NS, useFocusLabel, useSessions, type FocusPrefs } from "./store";
+import { useNow, usePrefs, useRecentFinish, useTimer } from "./live";
+import { useFocusLabel } from "./store";
 
-// An end we notice more than this long after it happened (phone asleep, page reopened)
-// is caught up silently rather than chiming late.
-const LATE_ALERT_MS = 10_000;
-
-const PHASE_LABEL = { focus: "Focus", break: "Break", long: "Long break" } as const;
 const R = 106;
 const CIRC = 2 * Math.PI * R;
 
 export function FocusTimer() {
-  const [timer, setTimer, timerReady] = useStored<TimerState>(NS, "timer", initialState());
-  const [prefs, setPrefs, prefsReady] = useStored<FocusPrefs>(NS, "prefs", DEFAULT_PREFS);
-  const [sessions, setSessions] = useSessions();
+  // FocusRunner (at the app root) moves phases on, logs sessions and chimes; this
+  // screen shows the timer and its controls.
+  const [timer, setTimer] = useTimer();
+  const [prefs, setPrefs] = usePrefs();
   const [label, setLabel] = useFocusLabel();
-  const [now, setNow] = useState(() => Date.now());
-  // Briefly shows "Focus done" in the ring when a session ends while Dojo is open.
-  const [celebrating, setCelebrating] = useState(false);
-
   const running = timer.status === "running";
-  useWakeLock(running && prefs.keepAwake);
-
-  // Advance finished phases, log sessions and alert. Runs on a short interval while
-  // running, and once after load to catch up on time that passed while Dojo was closed.
-  const advance = useCallback(() => {
-    const t = Date.now();
-    setNow(t);
-    let events: TimerEvent[] = [];
-    void setTimer((prev) => {
-      const r = tick(prev, prefs, t);
-      events = r.events;
-      return r.state;
-    });
-    if (events.length === 0) return;
-    for (const e of events) {
-      if (e.type === "focusDone") void setSessions((list) => addSession(list, e, label));
-    }
-    const last = events[events.length - 1]!;
-    if (last.type === "focusDone" && t - last.at < LATE_ALERT_MS) setCelebrating(true);
-    if (prefs.alerts && t - last.at < LATE_ALERT_MS) playAlert(last.type);
-  }, [setTimer, setSessions, prefs, label]);
-
-  useEffect(() => {
-    if (!celebrating) return;
-    const id = setTimeout(() => setCelebrating(false), 2600);
-    return () => clearTimeout(id);
-  }, [celebrating]);
-
-  const ready = timerReady && prefsReady;
-  useEffect(() => {
-    if (!ready) return;
-    advance();
-    if (!running) return;
-    const id = setInterval(advance, 250);
-    return () => clearInterval(id);
-  }, [ready, running, advance]);
+  const now = useNow(running);
+  // "Focus done" in the ring when a session ends while Dojo is open.
+  const celebrating = useRecentFinish()?.type === "focusDone";
 
   const left = remaining(timer, now);
   const total = phaseMs(timer.phase, prefs);
   const clock = formatClock(left);
   // The round shows in the dots below the ring, so the ring just names the phase.
   const phaseText = PHASE_LABEL[timer.phase];
-
-  // Show the countdown in the tab title while running.
-  useEffect(() => {
-    if (!running) return;
-    const before = document.title;
-    document.title = `${clock} · ${PHASE_LABEL[timer.phase]}`;
-    return () => {
-      document.title = before;
-    };
-  }, [running, clock, timer.phase]);
 
   const onPrimary = () => {
     const t = Date.now();
@@ -133,7 +76,6 @@ export function FocusTimer() {
       unlockAudio();
       void setTimer((s) => start(s, t));
     }
-    setNow(t);
   };
 
   const isBreak = timer.phase !== "focus";
@@ -235,7 +177,6 @@ export function FocusTimer() {
           onClick={() => {
             const t = Date.now();
             void setTimer((s) => skip(s, prefs, t));
-            setNow(t);
           }}
           className="flex size-[52px] items-center justify-center rounded-full border border-border text-foreground/70 active:bg-muted"
         >

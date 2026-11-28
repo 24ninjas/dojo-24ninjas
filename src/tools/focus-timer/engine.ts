@@ -10,6 +10,12 @@
  */
 
 export type Phase = "focus" | "break" | "long";
+
+export const PHASE_LABEL: Record<Phase, string> = {
+  focus: "Focus",
+  break: "Break",
+  long: "Long break",
+};
 export type Status = "idle" | "running" | "paused";
 
 export type Durations = { focusMin: number; breakMin: number; longMin: number };

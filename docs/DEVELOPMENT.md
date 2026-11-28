@@ -258,6 +258,19 @@ viewport. Useful tricks:
   goals show as swipeable cards (soonest deadline first) with prev/next arrows and dots
   (`components/Carousel.tsx`, shared with habits).
 - **Tool pages have no back arrow:** the bottom menu's Tools tab does that job.
+- **Focus Timer runs app-wide:** `FocusRunner` (mounted once in `__root.tsx`) moves
+  phases on, logs sessions, chimes, keeps the screen on and sets the tab title, on
+  every screen. It saves the timer only when a phase ends, so tabs don't fight. A
+  phase that ends while Dojo is open is announced (`announceFinish` /
+  `useRecentFinish` in `live.ts`) for the "Focus done" moments.
+- **The running timer is always visible:** while a timer is in progress (running,
+  paused, or a round waiting to start; `inProgress`), a mini bar sits above the bottom
+  menu on every screen except Today and the Focus Timer (tap to open; the root adds a
+  spacer so it never covers a page). Today shows a live card at the top instead, with
+  the countdown, the task and Pause / Resume / Start.
+- **Hydration:** `useStored` returns `initial` (not ready) while React hydrates server
+  HTML, even if the value is cached, then re-renders with it. Without this, keys the
+  app-level timer loaded first made tool pages mismatch on a full load.
 - **Focus Timer:** time is stored as an end timestamp, not a countdown, so it survives
   Android throttling a background tab and reloads. Breaks start by themselves; the
   next focus waits for Start. There are no background alerts (FR-04).

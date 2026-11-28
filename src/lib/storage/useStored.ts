@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { META_NS, getItem, setItem, subscribe } from "./db";
 import { requestPersist } from "./persist";
 
@@ -91,5 +91,14 @@ export function useStored<T>(ns: string, key: string, initial: T) {
     [ns, key, k],
   );
 
+  // While React hydrates server HTML, show `initial` like the server did, even if this
+  // tab already has the value cached (e.g. the app-level Focus Timer loaded it first).
+  // React re-renders with the real value straight after.
+  const hydrating = useSyncExternalStore(noSubscribe, notHydrating, isHydrating);
+  if (hydrating) return [initial, update, false] as const;
   return [value, update, ready] as const;
 }
+
+const noSubscribe = () => () => {};
+const notHydrating = () => false;
+const isHydrating = () => true;

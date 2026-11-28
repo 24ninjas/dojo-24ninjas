@@ -18,7 +18,9 @@ import { BackupNudge, InstallNudge } from "@/components/Nudges";
 import { Carousel } from "@/components/Carousel";
 import { TodayDate } from "@/components/TodayDate";
 import { todayStats } from "@/tools/focus-timer/engine";
+import { FocusLiveCard } from "@/tools/focus-timer/FocusLiveCard";
 import { FocusOnButton } from "@/tools/focus-timer/FocusOnButton";
+import { inProgress, useTimer } from "@/tools/focus-timer/live";
 import { useSessions } from "@/tools/focus-timer/store";
 import { deadlineText, type Goal } from "@/tools/goal-builder/smart";
 import { useGoals } from "@/tools/goal-builder/store";
@@ -182,6 +184,7 @@ export function TodayView() {
   const [topics, , topicsReady] = useTopics();
   const [goals, , goalsReady] = useGoals();
   const [sessions] = useSessions();
+  const [timer] = useTimer();
   const haptic = useHaptic();
   // Habits ticked here: their check draws in; nothing animates on a plain visit.
   const [justMarked, setJustMarked] = useState<string[]>([]);
@@ -195,7 +198,8 @@ export function TodayView() {
     .filter((g) => !g.doneAt)
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
   // "Start focus" earns its place once there is work to focus on (or focus already done).
-  const showFocus = tasks.some((t) => !t.done) || focus.count > 0;
+  // Hidden while the live focus card is up top.
+  const showFocus = !inProgress(timer) && (tasks.some((t) => !t.done) || focus.count > 0);
 
   return (
     <div className="mx-auto max-w-md pb-32">
@@ -209,6 +213,7 @@ export function TodayView() {
       <main className="flex flex-col gap-2.5 px-6 pt-4">
         <BackupNudge />
         <InstallNudge />
+        <FocusLiveCard />
         {ready && (
           <>
             <Section
