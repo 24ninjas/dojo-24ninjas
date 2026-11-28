@@ -68,8 +68,7 @@ export function GoalBuilder() {
         />
       ))}
       <Button
-        variant="outline"
-        className="h-12"
+        className="h-12 text-[15px]"
         onClick={() => void setDraft({ draft: EMPTY_DRAFT, step: -1 })}
       >
         <Plus size={18} strokeWidth={2} aria-hidden /> New goal

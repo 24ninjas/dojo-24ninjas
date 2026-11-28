@@ -77,7 +77,7 @@ export function HabitTracker() {
           onDelete={() => void setHabits((list) => list.filter((x) => x.id !== h.id))}
         />
       ))}
-      <Button variant="outline" className="h-12" onClick={() => setForm("new")}>
+      <Button className="h-12 text-[15px]" onClick={() => setForm("new")}>
         <Plus size={18} strokeWidth={2} aria-hidden /> New habit
       </Button>
     </div>
