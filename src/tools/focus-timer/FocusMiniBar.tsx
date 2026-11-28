@@ -1,20 +1,50 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Timer } from "lucide-react";
 import { RingCheck } from "@/components/feedback";
 import { cn } from "@/lib/utils";
-import { PHASE_LABEL, formatClock, phaseMs, remaining } from "./engine";
-import { useMiniBarVisible, useNow, usePrefs, useRecentFinish, useTimer } from "./live";
-import { useFocusLabel } from "./store";
+import { PHASE_LABEL, formatClock, phaseMs, remaining, todayStats } from "./engine";
+import { useMiniBar, useNow, usePrefs, useRecentFinish, useTimer } from "./live";
+import { useFocusLabel, useSessions } from "./store";
 
-/** The running timer, docked above the bottom menu on every other screen. Tap to open. */
+const pill =
+  "relative flex h-12 items-center gap-3 overflow-hidden rounded-full border border-border bg-background pr-3 pl-4 active:bg-muted";
+
+/**
+ * Docked above the bottom menu: the running timer on every screen but the Focus Timer,
+ * or "Start focus" on Today when no timer is running. Tap to open the Focus Timer.
+ */
 export function FocusMiniBar() {
-  const visible = useMiniBarVisible();
+  const mode = useMiniBar();
+  const visible = mode === "live";
   const [timer] = useTimer();
   const [prefs] = usePrefs();
   const [label] = useFocusLabel();
   const running = timer.status === "running";
   const now = useNow(visible && running);
   const finish = useRecentFinish();
+  const [sessions] = useSessions();
+  if (mode === "start") {
+    const today = todayStats(sessions);
+    return (
+      <div className="mx-auto max-w-md px-4 pb-2">
+        <Link to="/tools/$toolId" params={{ toolId: "focus-timer" }} className={pill}>
+          <Timer size={18} strokeWidth={2} aria-hidden className="shrink-0 text-primary-ink" />
+          <span className="text-[15px] font-semibold text-primary-ink">Start focus</span>
+          <span className="min-w-0 flex-1 truncate text-[13px] text-foreground/70">
+            {today.count
+              ? `${today.count} session${today.count === 1 ? "" : "s"} · ${today.minutes} min today`
+              : `${prefs.focusMin} min, one task`}
+          </span>
+          <ChevronRight
+            size={18}
+            strokeWidth={2}
+            aria-hidden
+            className="shrink-0 text-foreground/50"
+          />
+        </Link>
+      </div>
+    );
+  }
   if (!visible) return null;
 
   const left = remaining(timer, now);
@@ -38,7 +68,7 @@ export function FocusMiniBar() {
         to="/tools/$toolId"
         params={{ toolId: "focus-timer" }}
         aria-label={`Focus Timer: ${text}, ${formatClock(left)} left. Open`}
-        className="relative flex h-12 items-center gap-3 overflow-hidden rounded-full border border-border bg-background pr-3 pl-4 active:bg-muted"
+        className={pill}
       >
         {finish?.type === "focusDone" ? (
           <RingCheck size={18} className="text-primary-ink" />

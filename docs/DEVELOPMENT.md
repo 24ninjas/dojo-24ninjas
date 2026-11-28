@@ -263,11 +263,13 @@ viewport. Useful tricks:
   every screen. It saves the timer only when a phase ends, so tabs don't fight. A
   phase that ends while Dojo is open is announced (`announceFinish` /
   `useRecentFinish` in `live.ts`) for the "Focus done" moments.
-- **The running timer is always visible:** while a timer is in progress (running,
-  paused, or a round waiting to start; `inProgress`), a mini bar sits above the bottom
-  menu on every screen except Today and the Focus Timer (tap to open; the root adds a
-  spacer so it never covers a page). Today shows a live card at the top instead, with
-  the countdown, the task and Pause / Resume / Start.
+- **The timer bar** (`FocusMiniBar`, docked above the bottom menu; `useMiniBar` decides):
+  while a timer is in progress (running, paused, or a round waiting to start;
+  `inProgress`) it shows the countdown, phase and task on every screen except the
+  Focus Timer. With no timer, Today shows a "Start focus" bar there instead, once there
+  are open tasks or focus done today. Tap either to open the Focus Timer. The root adds
+  a spacer so it never covers a page. (A live card at the top of Today was tried and
+  dropped for consistency.)
 - **Hydration:** `useStored` returns `initial` (not ready) while React hydrates server
   HTML, even if the value is cached, then re-renders with it. Without this, keys the
   app-level timer loaded first made tool pages mismatch on a full load.

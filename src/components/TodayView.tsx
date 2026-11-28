@@ -7,7 +7,6 @@ import {
   Flame,
   ListChecks,
   Target,
-  Timer,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,11 +16,7 @@ import { cn } from "@/lib/utils";
 import { BackupNudge, InstallNudge } from "@/components/Nudges";
 import { Carousel } from "@/components/Carousel";
 import { TodayDate } from "@/components/TodayDate";
-import { todayStats } from "@/tools/focus-timer/engine";
-import { FocusLiveCard } from "@/tools/focus-timer/FocusLiveCard";
 import { FocusOnButton } from "@/tools/focus-timer/FocusOnButton";
-import { inProgress, useTimer } from "@/tools/focus-timer/live";
-import { useSessions } from "@/tools/focus-timer/store";
 import { deadlineText, type Goal } from "@/tools/goal-builder/smart";
 import { useGoals } from "@/tools/goal-builder/store";
 import { noteMilestone } from "@/lib/reminders";
@@ -183,8 +178,6 @@ export function TodayView() {
   const [habits, setHabits, habitReady] = useHabits();
   const [topics, , topicsReady] = useTopics();
   const [goals, , goalsReady] = useGoals();
-  const [sessions] = useSessions();
-  const [timer] = useTimer();
   const haptic = useHaptic();
   // Habits ticked here: their check draws in; nothing animates on a plain visit.
   const [justMarked, setJustMarked] = useState<string[]>([]);
@@ -192,14 +185,11 @@ export function TodayView() {
 
   const top = topToday(tasks);
   const due = dueToday(topics, now);
-  const focus = todayStats(sessions, now);
   // Goals still in progress, soonest deadline first (as in Goal Builder).
   const activeGoals = goals
     .filter((g) => !g.doneAt)
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
   // "Start focus" earns its place once there is work to focus on (or focus already done).
-  // Hidden while the live focus card is up top.
-  const showFocus = !inProgress(timer) && (tasks.some((t) => !t.done) || focus.count > 0);
 
   return (
     <div className="mx-auto max-w-md pb-32">
@@ -213,7 +203,6 @@ export function TodayView() {
       <main className="flex flex-col gap-2.5 px-6 pt-4">
         <BackupNudge />
         <InstallNudge />
-        <FocusLiveCard />
         {ready && (
           <>
             <Section
@@ -338,30 +327,6 @@ export function TodayView() {
                 </ul>
               )}
             </Section>
-
-            {showFocus && (
-              <div className="mt-2.5 flex items-center gap-3 rounded-[18px] border border-border py-2.5 pr-2.5 pl-3.5">
-                <Timer
-                  size={20}
-                  strokeWidth={2}
-                  aria-hidden
-                  className="shrink-0 text-primary-ink"
-                />
-                <p className="flex-1 text-[13px] leading-[18px] text-foreground/75">
-                  <strong className="font-semibold text-foreground">
-                    {focus.count} focus session{focus.count === 1 ? "" : "s"}
-                  </strong>{" "}
-                  · {focus.minutes} min today
-                </p>
-                <Link
-                  to="/tools/$toolId"
-                  params={{ toolId: "focus-timer" }}
-                  className="inline-flex h-11 shrink-0 items-center rounded-full bg-secondary px-4 text-[13px] font-semibold text-secondary-foreground"
-                >
-                  Start focus
-                </Link>
-              </div>
-            )}
           </>
         )}
       </main>

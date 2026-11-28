@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { useStored } from "@/lib/storage";
-import { initialState, type TimerEvent, type TimerState } from "./engine";
-import { DEFAULT_PREFS, NS, type FocusPrefs } from "./store";
+import { initialState, todayStats, type TimerEvent, type TimerState } from "./engine";
+import { useTasks } from "@/tools/task-list/store";
+import { DEFAULT_PREFS, NS, useSessions, type FocusPrefs } from "./store";
 
 /*
  * Live Focus Timer state shared across screens: the timer itself, a ticking clock for
@@ -68,11 +69,18 @@ export function useRecentFinish(ms = 2600) {
 }
 
 /**
- * Whether the mini bar shows: a timer is in progress and the screen doesn't already show
- * it (the Focus Timer itself, and Today, which has its own live card).
+ * What the bar above the bottom menu shows: the timer while one is in progress (every
+ * screen but the Focus Timer itself), or on Today a "Start focus" bar once there is
+ * something to focus on (open tasks) or focus already done today. Null hides it.
  */
-export function useMiniBarVisible() {
-  const [timer, , ready] = useTimer();
+export function useMiniBar(): "live" | "start" | null {
+  const [timer, , timerReady] = useTimer();
+  const [tasks, , tasksReady] = useTasks();
+  const [sessions, , sessionsReady] = useSessions();
   const { pathname } = useLocation();
-  return ready && inProgress(timer) && pathname !== "/" && pathname !== "/tools/focus-timer";
+  if (!timerReady || pathname === "/tools/focus-timer") return null;
+  if (inProgress(timer)) return "live";
+  if (pathname !== "/" || !tasksReady || !sessionsReady) return null;
+  const work = tasks.some((t) => !t.done) || todayStats(sessions).count > 0;
+  return work ? "start" : null;
 }

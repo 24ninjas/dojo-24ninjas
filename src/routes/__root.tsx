@@ -16,7 +16,7 @@ import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { Welcome } from "../components/Welcome";
 import { FocusRunner } from "../tools/focus-timer/FocusRunner";
-import { useMiniBarVisible } from "../tools/focus-timer/live";
+import { useMiniBar } from "../tools/focus-timer/live";
 import { Toaster } from "../components/ui/sonner";
 import { themeInitScript, useThemeSync } from "../lib/theme";
 // Starts listening for the browser's install prompt as soon as the app loads.
@@ -150,7 +150,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useThemeSync();
-  const miniBar = useMiniBarVisible();
+  const miniBar = useMiniBar();
   useEffect(() => void registerServiceWorker(), []);
 
   return (
