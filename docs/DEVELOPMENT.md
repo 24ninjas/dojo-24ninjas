@@ -33,7 +33,7 @@ src/
   tools/                  one folder per tool, plus the registry
     index.ts              the registry: add a tool here; the first is full width on Tools
     types.ts              the Tool type
-    <id>/index.ts         the tool's registry entry (name, icon, tip, Page, useStatus)
+    <id>/index.ts         the tool's registry entry (id, name, icon, tip, Page)
     <id>/*.ts             pure logic (no React), with tests in __tests__/
     <id>/store.ts         the tool's storage hooks
     <id>/<Name>.tsx       the screen
@@ -69,10 +69,8 @@ public/
    `useStored<MyType[]>("<id>", "items", [])`. Only ever store under your own `id`.
 4. Build the screen as a component. The page header (title and bulb tip) is
    added for you by `ToolHeader`; render only the body.
-5. In `<id>/index.ts`, export `tool: Tool` with `id`, `name`, a Lucide `icon`, a static
-   `status`, the `tip` (technique name, origin line, about three lines of "what and
-   why"), `Page` and, optionally, `useStatus` (a hook returning the Tools tile's live
-   line, e.g. "3 revisions due").
+5. In `<id>/index.ts`, export `tool: Tool` with `id`, `name`, a Lucide `icon`, the
+   `tip` (technique name, origin line, about three lines of "what and why") and `Page`.
 6. Add it to the array in `src/tools/index.ts`.
 
 That's all. Routing, the Tools tile, the welcome tour card, the bulb tip (which opens by itself on a first
@@ -235,6 +233,13 @@ viewport. Useful tricks:
   (ending a break if one is on; a running focus carries on) and opens the Focus Timer
   (`useFocusOn`, `focusNow` in `engine.ts`). The ring shows only the phase; the dots
   show the round. Today's session count lives on Today, not under the timer.
+- **Tools page tiles are just a big icon and the name.** Live numbers (sessions,
+  streaks, due counts) belong on Today, so tools no longer have a status line.
+- **Goal Builder:** two worked examples (Learn Python, Build a project). The pencil on
+  a goal card reopens the wizard at S with the goal filled in (`DraftState.editId`);
+  saving keeps the goal's id, created date and progress, caps progress at a smaller
+  target and marks it done or not done to match (`applyEdit`). On Today, several active
+  goals show as swipeable cards (soonest deadline first) with prev/next arrows and dots.
 - **Tool pages have no back arrow:** the bottom menu's Tools tab does that job.
 - **Focus Timer:** time is stored as an end timestamp, not a countdown, so it survives
   Android throttling a background tab and reloads. Breaks start by themselves; the

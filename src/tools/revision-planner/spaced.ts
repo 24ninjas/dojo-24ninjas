@@ -106,11 +106,3 @@ export function recentSubjects(topics: Topic[]) {
   for (const t of [...topics].reverse()) seen.add(t.subject);
   return [...seen].slice(0, 6);
 }
-
-export function statusLine(topics: Topic[], today = new Date()) {
-  if (topics.length === 0) return "Nothing to revise";
-  const n = dueToday(topics, today).length;
-  if (n > 0) return `${n} revision${n === 1 ? "" : "s"} due`;
-  const tomorrow = dueOn(topics, addDays(today, 1)).length;
-  return tomorrow > 0 ? `Nothing due today · ${tomorrow} tomorrow` : "Nothing due today";
-}

@@ -11,7 +11,6 @@ import {
   reset,
   skip,
   start,
-  statusLine,
   tick,
   todayStats,
   withDurations,
@@ -119,14 +118,14 @@ describe("focus timer engine", () => {
     expect(once[0]).toMatchObject({ label: "DSA", minutes: 25 });
   });
 
-  it("counts only today's sessions for the status line", () => {
+  it("counts only today's sessions", () => {
     const now = new Date(T0);
     const list = [
       { id: 1, at: new Date(2026, 10, 19, 22).toISOString(), minutes: 25, label: "" },
       { id: 2, at: new Date(2026, 10, 20, 8).toISOString(), minutes: 25, label: "" },
       { id: 3, at: new Date(2026, 10, 20, 8, 40).toISOString(), minutes: 25, label: "" },
     ];
-    expect(statusLine(todayStats(list, now))).toBe("2 sessions today · 50 min");
-    expect(statusLine(todayStats([], now))).toBe("Ready for a focus session");
+    expect(todayStats(list, now)).toEqual({ count: 2, minutes: 50 });
+    expect(todayStats([], now)).toEqual({ count: 0, minutes: 0 });
   });
 });

@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { noteMilestone } from "@/lib/reminders";
-import { EMPTY_DRAFT, setProgress, toGoal, type Goal } from "./smart";
+import { EMPTY_DRAFT, applyEdit, setProgress, toDraft, toGoal, type Goal } from "./smart";
 import { GoalCard } from "./GoalCard";
 import { useDraft, useGoals } from "./store";
 import { Wizard } from "./Wizard";
@@ -23,17 +23,25 @@ export function GoalBuilder() {
 
   // No goals yet: go straight into the wizard.
   const wizard = draft ?? (goals.length === 0 ? { draft: EMPTY_DRAFT, step: -1 } : null);
+  // An edit whose goal was deleted meanwhile (e.g. in another tab) becomes a new goal.
+  const editing = wizard?.editId ? goals.find((g) => g.id === wizard.editId) : undefined;
 
   if (wizard) {
     return (
       <Wizard
         state={wizard}
         hasGoals={goals.length > 0}
+        editing={!!editing}
         onChange={(s) => void setDraft(s)}
         onDiscard={() => void setDraft(null)}
         onSave={(d) => {
-          void setGoals((list) => [...list, toGoal(d)]);
           void setDraft(null);
+          if (editing) {
+            void setGoals((list) => list.map((g) => (g.id === editing.id ? applyEdit(g, d) : g)));
+            toast.success("Goal updated.");
+            return;
+          }
+          void setGoals((list) => [...list, toGoal(d)]);
           noteMilestone("goal");
           toast.success("Goal saved. Tap + each time you make progress.");
         }}
@@ -55,6 +63,7 @@ export function GoalBuilder() {
             update(g.id, () => next);
             if (next.doneAt && !g.doneAt) toast.success("Goal complete. Well done, ninja.");
           }}
+          onEdit={() => void setDraft({ draft: toDraft(g), step: 0, editId: g.id })}
           onDelete={() => void setGoals((list) => list.filter((x) => x.id !== g.id))}
         />
       ))}

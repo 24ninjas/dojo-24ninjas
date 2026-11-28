@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +18,7 @@ import { deadlineText, type Goal } from "./smart";
 type Props = {
   goal: Goal;
   onProgress: (value: number) => void;
+  onEdit: () => void;
   onDelete: () => void;
 };
 
@@ -25,7 +26,7 @@ const roundBtn =
   "flex size-11 shrink-0 items-center justify-center rounded-full border border-input text-foreground/80 active:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** A saved goal: statement, reason, deadline and a progress bar with −/+ (FR-05). */
-export function GoalCard({ goal: g, onProgress, onDelete }: Props) {
+export function GoalCard({ goal: g, onProgress, onEdit, onDelete }: Props) {
   const [confirm, setConfirm] = useState(false);
   const pct = Math.round((g.progress / g.target) * 100);
   const when = deadlineText(g);
@@ -53,6 +54,14 @@ export function GoalCard({ goal: g, onProgress, onDelete }: Props) {
             </span>
           </p>
         </div>
+        <button
+          type="button"
+          aria-label="Edit goal"
+          onClick={onEdit}
+          className="-mt-1.5 -mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-foreground/60 active:bg-muted"
+        >
+          <Pencil size={17} strokeWidth={2} aria-hidden />
+        </button>
         <button
           type="button"
           aria-label="Delete goal"

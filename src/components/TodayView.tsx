@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen,
   Check,
+  ChevronLeft,
   ChevronRight,
   Flame,
   ListChecks,
@@ -13,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BrushCheck, RingCheck, RollingNumber } from "@/components/feedback";
 import { useHaptic } from "@/lib/feedback";
+import { cn } from "@/lib/utils";
 import { BackupNudge, InstallNudge } from "@/components/Nudges";
 import { TodayDate } from "@/components/TodayDate";
 import { todayStats } from "@/tools/focus-timer/engine";
@@ -109,8 +111,8 @@ function StartCard({
   );
 }
 
-/** The active SMART goal at the top of Today, as a reminder of why today matters. */
-function GoalSummary({ goal: g, now, more }: { goal: Goal; now: Date; more: number }) {
+/** One SMART goal: statement, progress bar and deadline. Tapping opens Goal Builder. */
+function GoalSummary({ goal: g, now, className }: { goal: Goal; now: Date; className?: string }) {
   const pct = Math.round((g.progress / g.target) * 100);
   const when = deadlineText(g, now);
   return (
@@ -118,14 +120,15 @@ function GoalSummary({ goal: g, now, more }: { goal: Goal; now: Date; more: numb
       to="/tools/$toolId"
       params={{ toolId: "goal-builder" }}
       aria-label={`Goal: ${g.statement}. ${g.progress} of ${g.target} ${g.unit}. ${when}. Open Goal Builder`}
-      className="flex flex-col gap-2.5 rounded-[20px] border border-border p-4 active:bg-muted"
+      className={cn(
+        "flex flex-col gap-2.5 rounded-[20px] border border-border p-4 active:bg-muted",
+        className,
+      )}
     >
-      <div>
-        <p className="font-heading text-[17px] leading-[1.35] font-semibold tracking-[-0.015em]">
-          {g.statement}
-        </p>
-      </div>
-      <div aria-hidden className="h-2 overflow-hidden rounded-full bg-foreground/10">
+      <p className="font-heading text-[17px] leading-[1.35] font-semibold tracking-[-0.015em]">
+        {g.statement}
+      </p>
+      <div aria-hidden className="mt-auto h-2 overflow-hidden rounded-full bg-foreground/10">
         <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
       </div>
       <p className="text-[13px] text-foreground/70">
@@ -133,9 +136,87 @@ function GoalSummary({ goal: g, now, more }: { goal: Goal; now: Date; more: numb
           {g.progress} / {g.target}
         </span>{" "}
         {g.unit} · {when}
-        {more > 0 && ` · +${more} more`}
       </p>
     </Link>
+  );
+}
+
+const arrowBtn =
+  "flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground/70 active:bg-muted disabled:opacity-30";
+
+/**
+ * Active goals at the top of Today. One goal fills the width; several sit side by side
+ * to swipe through (the next one peeks in), with arrow buttons and dots as a hint.
+ */
+function GoalCarousel({ goals, now }: { goals: Goal[]; now: Date }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  if (goals.length === 1) return <GoalSummary goal={goals[0]!} now={now} />;
+
+  const cards = () => Array.from(track.current?.children ?? []) as HTMLElement[];
+  const goTo = (i: number) => {
+    const card = cards()[i];
+    if (!card || !track.current) return;
+    track.current.scrollTo({
+      left: card.offsetLeft - track.current.offsetLeft,
+      behavior: "smooth",
+    });
+  };
+  const onScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    const x = el.scrollLeft;
+    const offsets = cards().map((c) => Math.abs(c.offsetLeft - el.offsetLeft - x));
+    setIndex(offsets.indexOf(Math.min(...offsets)));
+  };
+
+  return (
+    <div role="region" aria-roledescription="carousel" aria-label="Active goals">
+      <div
+        ref={track}
+        onScroll={onScroll}
+        className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {goals.map((g) => (
+          <GoalSummary key={g.id} goal={g} now={now} className="w-[88%] shrink-0 snap-start" />
+        ))}
+      </div>
+      <div className="mt-1.5 flex items-center justify-between">
+        <button
+          type="button"
+          aria-label="Previous goal"
+          disabled={index === 0}
+          onClick={() => goTo(index - 1)}
+          className={arrowBtn}
+        >
+          <ChevronLeft size={18} strokeWidth={2} aria-hidden />
+        </button>
+        <div className="flex items-center gap-1.5" aria-live="polite">
+          <span className="sr-only">
+            Goal {index + 1} of {goals.length}
+          </span>
+          {goals.map((g, i) => (
+            <span
+              key={g.id}
+              aria-hidden
+              className={cn(
+                "h-1.5 rounded-full transition-[width]",
+                i === index ? "w-4 bg-primary" : "w-1.5 bg-foreground/20",
+              )}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label="Next goal"
+          disabled={index === goals.length - 1}
+          onClick={() => goTo(index + 1)}
+          className={arrowBtn}
+        >
+          <ChevronRight size={18} strokeWidth={2} aria-hidden />
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -156,8 +237,10 @@ export function TodayView() {
   const focus = todayStats(sessions, now);
   const todayKey = habitKey(now);
   const habitDone = habit ? !!habit.log[todayKey] : false;
-  const activeGoals = goals.filter((g) => !g.doneAt);
-  const goal = activeGoals.at(-1); // the newest goal still in progress
+  // Goals still in progress, soonest deadline first (as in Goal Builder).
+  const activeGoals = goals
+    .filter((g) => !g.doneAt)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline));
   // "Start focus" earns its place once there is work to focus on (or focus already done).
   const showFocus = tasks.some((t) => !t.done) || focus.count > 0;
 
@@ -175,9 +258,14 @@ export function TodayView() {
         <InstallNudge />
         {ready && (
           <>
-            <Section title="Goal" toolId="goal-builder" toolName="Goal Builder" showLink={!!goal}>
-              {goal ? (
-                <GoalSummary goal={goal} now={now} more={activeGoals.length - 1} />
+            <Section
+              title="Goal"
+              toolId="goal-builder"
+              toolName="Goal Builder"
+              showLink={activeGoals.length > 0}
+            >
+              {activeGoals.length ? (
+                <GoalCarousel goals={activeGoals} now={now} />
               ) : (
                 <StartCard toolId="goal-builder" icon={Target}>
                   {goals.length ? "Set your next SMART goal" : "Set a SMART goal"}

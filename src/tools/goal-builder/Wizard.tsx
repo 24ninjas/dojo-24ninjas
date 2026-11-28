@@ -25,6 +25,8 @@ type Props = {
   onDiscard: () => void;
   /** With no saved goals there is nothing to go back to, so "Discard" becomes "Start over". */
   hasGoals: boolean;
+  /** Editing a saved goal: "Cancel" and "Save changes" instead of "Discard" and "Save goal". */
+  editing?: boolean;
 };
 
 const fieldClass =
@@ -36,13 +38,20 @@ const toNumber = (v: string) => {
 };
 
 /** The SMART wizard: a rough goal first, then one card per letter (FR-05). */
-export function Wizard({ state, onChange, onSave, onDiscard, hasGoals }: Props) {
+export function Wizard({ state, onChange, onSave, onDiscard, hasGoals, editing }: Props) {
   const { draft: d, step } = state;
-  const set = (patch: Partial<Draft>) => onChange({ step, draft: { ...d, ...patch } });
-  const go = (s: number) => onChange({ draft: d, step: s });
+  // Keep editId (and anything else on the state) as the student moves through the steps.
+  const set = (patch: Partial<Draft>) => onChange({ ...state, draft: { ...d, ...patch } });
+  const go = (s: number) => onChange({ ...state, step: s });
 
   if (step < 0)
-    return <RoughGoal draft={d} onChange={onChange} onDiscard={hasGoals ? onDiscard : undefined} />;
+    return (
+      <RoughGoal
+        draft={d}
+        onChange={(s) => onChange({ ...state, ...s })}
+        onDiscard={hasGoals ? onDiscard : undefined}
+      />
+    );
 
   const check = checkStep(step, d);
   const reachable = firstOpenStep(d);
@@ -61,7 +70,7 @@ export function Wizard({ state, onChange, onSave, onDiscard, hasGoals }: Props) 
             onClick={onDiscard}
             className="-mr-3 h-11 px-3 text-sm text-foreground/60 underline-offset-4 active:underline"
           >
-            {hasGoals ? "Discard" : "Start over"}
+            {editing ? "Cancel" : hasGoals ? "Discard" : "Start over"}
           </button>
         </div>
         <ol aria-label="SMART steps" className="mt-1 grid grid-cols-5 gap-1.5">
@@ -123,7 +132,8 @@ export function Wizard({ state, onChange, onSave, onDiscard, hasGoals }: Props) 
         >
           {last ? (
             <>
-              <CheckIcon size={18} strokeWidth={2} aria-hidden /> Save goal
+              <CheckIcon size={18} strokeWidth={2} aria-hidden />{" "}
+              {editing ? "Save changes" : "Save goal"}
             </>
           ) : (
             <>

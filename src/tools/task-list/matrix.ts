@@ -105,12 +105,3 @@ export function toggleTop(tasks: Task[], id: string, today = dayKey()): Task[] {
   if (topToday(tasks, today).length >= TOP_N) return tasks;
   return tasks.map((x) => (x.id === id ? { ...x, top: today } : x));
 }
-
-export function statusLine(tasks: Task[]) {
-  if (tasks.length === 0) return "No tasks yet";
-  const open = tasks.filter((t) => !t.done);
-  if (open.length === 0) return "All done";
-  const now = open.filter((t) => t.q === "do").length;
-  if (now > 0) return `${now} to do now · ${open.length} open`;
-  return `${open.length} open task${open.length === 1 ? "" : "s"}`;
-}

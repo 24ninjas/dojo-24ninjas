@@ -181,10 +181,3 @@ export function isStreakMilestone(h: Habit, today = new Date()) {
   const s = currentStreak(h, today);
   return !!h.log[key(today)] && s > 0 && s % 7 === 0;
 }
-
-export function statusLine(h: Habit | null, today = new Date()) {
-  if (!h) return "No habits yet";
-  const s = currentStreak(h, today);
-  if (h.log[key(today)]) return `${s}-day streak · done today`;
-  return s > 0 ? `${s}-day streak · do it today` : "Do it today";
-}

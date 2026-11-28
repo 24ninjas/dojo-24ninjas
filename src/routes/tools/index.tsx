@@ -21,40 +21,29 @@ export const Route = createFileRoute("/tools/")({
   component: ToolsPage,
 });
 
-const noLiveStatus = () => undefined;
-
+/** A tool tile: a big icon and the name. Live numbers belong on Today, not here. */
 function ToolCard({ tool, wide }: { tool: Tool; wide?: boolean }) {
   const Icon = tool.icon;
-  // Each tool's hook is fixed for the life of the card, so this obeys the rules of hooks.
-  const useStatus = tool.useStatus ?? noLiveStatus;
-  const status = useStatus() ?? tool.status;
-  const icon = (
-    <span
-      aria-hidden
-      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-ink dark:bg-primary/30"
-    >
-      <Icon size={20} strokeWidth={2} />
-    </span>
-  );
-  const text = (
-    <div className="min-w-0 flex-1">
-      <h2 className="text-lg leading-[23px] font-semibold tracking-[-0.02em]">{tool.name}</h2>
-      <p className="mt-0.5 text-[13px] leading-[18px] text-foreground/70">{status}</p>
-    </div>
-  );
   return (
     <Link
       to="/tools/$toolId"
       params={{ toolId: tool.id }}
       className={cn(
-        "rounded-[20px] border border-border bg-card p-3.5 active:bg-muted",
+        "rounded-[20px] border border-border bg-card p-4 active:bg-muted",
         wide
-          ? "col-span-2 flex items-center gap-3.5"
-          : "flex min-h-[140px] flex-col justify-between gap-3",
+          ? "col-span-2 flex items-center gap-4"
+          : "flex min-h-[148px] flex-col justify-between gap-3",
       )}
     >
-      {icon}
-      {text}
+      <span
+        aria-hidden
+        className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-ink dark:bg-primary/30"
+      >
+        <Icon size={30} strokeWidth={2} />
+      </span>
+      <h2 className="min-w-0 flex-1 text-lg leading-[23px] font-semibold tracking-[-0.02em]">
+        {tool.name}
+      </h2>
       {wide && (
         <ChevronRight
           size={18}

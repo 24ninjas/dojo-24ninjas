@@ -2,19 +2,28 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_DRAFT,
   EXAMPLES,
+  applyEdit,
   checkStep,
   deadlineText,
   firstOpenStep,
   setProgress,
-  statusLine,
   suggestedDeadline,
+  toDraft,
   toGoal,
   weeksNeeded,
   type Draft,
 } from "../smart";
 
 const today = new Date(2026, 10, 20);
-const { label: _label, ...dsa } = EXAMPLES[0]!;
+const dsa: Omit<Draft, "deadline"> = {
+  vague: "Get good at DSA",
+  statement: "Solve 60 easy problems on arrays and strings on LeetCode",
+  target: 60,
+  unit: "problems",
+  hoursPerWeek: 6,
+  minutesPerUnit: 15,
+  reason: "Placements",
+};
 const full: Draft = { ...dsa, deadline: "2026-12-20" };
 
 describe("SMART checks", () => {
@@ -92,10 +101,18 @@ describe("saved goals", () => {
     expect(deadlineText(g, new Date(2026, 11, 22))).toBe("By 20 Dec · 2 days late");
   });
 
-  it("summarises goals for the Tools tile", () => {
-    expect(statusLine([])).toBe("No goals yet");
-    expect(statusLine([setProgress(g, 24)])).toBe("1 goal · 40% done");
-    expect(statusLine([g, { ...g, id: "g2" }])).toBe("2 goals in progress");
-    expect(statusLine([setProgress(g, 60)])).toBe("1 goal done");
+  it("edits keep progress and history, and follow the new target", () => {
+    const half = setProgress(g, 30);
+    expect(toDraft(half)).toEqual(full);
+    const renamed = applyEdit(half, { ...full, statement: "Solve 60 array problems" });
+    expect(renamed).toMatchObject({ id: "g1", progress: 30, statement: "Solve 60 array problems" });
+    expect(renamed.createdAt).toBe(g.createdAt);
+    const smaller = applyEdit(half, { ...full, target: 20 }, new Date(2026, 11, 1));
+    expect(smaller).toMatchObject({ progress: 20, doneAt: new Date(2026, 11, 1).toISOString() });
+    expect(applyEdit(smaller, { ...full, target: 40 }).doneAt).toBeUndefined();
+  });
+
+  it("offers two worked examples", () => {
+    expect(EXAMPLES.map((e) => e.label)).toEqual(["Learn Python", "Build a project"]);
   });
 });

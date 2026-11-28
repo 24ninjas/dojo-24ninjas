@@ -10,7 +10,6 @@ import {
   newHabit,
   nudge,
   sentence,
-  statusLine,
   type Habit,
 } from "../habits";
 
@@ -107,13 +106,6 @@ describe("habit tracker", () => {
 
   it("doesn't nag on day one", () => {
     expect(nudge(newHabit(EXAMPLES[0]!, today, "h"), today).level).toBe("ok");
-  });
-
-  it("summarises the habit for the Tools tile", () => {
-    const h = mockupHabit();
-    expect(statusLine(null, today)).toBe("No habits yet");
-    expect(statusLine(h, today)).toBe("5-day streak · do it today");
-    expect(statusLine(mark(h, k(20), "full", today), today)).toBe("6-day streak · done today");
   });
 });
 

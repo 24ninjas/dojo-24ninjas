@@ -64,24 +64,14 @@ export const HOUR_CHOICES = [3, 6, 10];
 /** Worked student examples: picking one fills every step, so students see what "good" looks like. */
 export const EXAMPLES: (Omit<Draft, "deadline"> & { label: string })[] = [
   {
-    label: "Get good at DSA",
-    vague: "Get good at DSA",
-    statement: "Solve 60 easy problems on arrays and strings on LeetCode",
-    target: 60,
-    unit: "problems",
-    hoursPerWeek: 6,
-    minutesPerUnit: 15,
-    reason: "Placements",
-  },
-  {
-    label: "Improve my CGPA",
-    vague: "Improve my CGPA",
-    statement: "Solve the last 5 years' question papers for my 4 core subjects",
+    label: "Learn Python",
+    vague: "Learn Python",
+    statement: "Finish 20 Python lessons and write one small program after each",
     target: 20,
-    unit: "papers",
-    hoursPerWeek: 6,
-    minutesPerUnit: 120,
-    reason: "Exams and CGPA",
+    unit: "lessons",
+    hoursPerWeek: 3,
+    minutesPerUnit: 45,
+    reason: "Personal growth",
   },
   {
     label: "Build a project",
@@ -92,16 +82,6 @@ export const EXAMPLES: (Omit<Draft, "deadline"> & { label: string })[] = [
     hoursPerWeek: 6,
     minutesPerUnit: 180,
     reason: "Internship",
-  },
-  {
-    label: "Learn Python",
-    vague: "Learn Python",
-    statement: "Finish 20 Python lessons and write one small program after each",
-    target: 20,
-    unit: "lessons",
-    hoursPerWeek: 3,
-    minutesPerUnit: 45,
-    reason: "Personal growth",
   },
 ];
 
@@ -255,13 +235,18 @@ export function deadlineText(g: Pick<Goal, "deadline" | "doneAt">, today = new D
   return `By ${date} · ${plural(days, "day")} left`;
 }
 
-export function statusLine(goals: Goal[]) {
-  const active = goals.filter((g) => !g.doneAt);
-  if (goals.length === 0) return "No goals yet";
-  if (active.length === 0) return `${plural(goals.length, "goal")} done`;
-  if (active.length === 1) {
-    const g = active[0]!;
-    return `1 goal · ${Math.round((g.progress / g.target) * 100)}% done`;
-  }
-  return `${active.length} goals in progress`;
+/** A saved goal back as a wizard draft, for editing. */
+export function toDraft(g: Goal): Draft {
+  const { vague, statement, target, unit, hoursPerWeek, minutesPerUnit, reason, deadline } = g;
+  return { vague, statement, target, unit, hoursPerWeek, minutesPerUnit, reason, deadline };
+}
+
+/**
+ * Save an edited draft over a goal. Progress and history stay; progress is capped at a
+ * smaller new target, and "done" follows whether the new target is reached.
+ */
+export function applyEdit(g: Goal, d: Draft, now = new Date()): Goal {
+  const edited = { ...toGoal(d, new Date(g.createdAt), g.id), progress: g.progress };
+  if (g.doneAt) edited.doneAt = g.doneAt;
+  return setProgress(edited, g.progress, now);
 }

@@ -1,16 +1,12 @@
 import { BookOpen } from "lucide-react";
 import type { Tool } from "../types";
 import { RevisionPlanner } from "./RevisionPlanner";
-import { statusLine } from "./spaced";
-import { useTopics } from "./store";
 
 export const tool: Tool = {
   id: "revision-planner",
   name: "Revision Planner",
   icon: BookOpen,
-  status: "Nothing to revise",
   Page: RevisionPlanner,
-  useStatus: () => statusLine(useTopics()[0]),
   tip: {
     title: "Spaced repetition",
     origin: "Hermann Ebbinghaus · 1885",

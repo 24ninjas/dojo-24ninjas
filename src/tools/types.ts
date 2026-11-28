@@ -16,11 +16,7 @@ export type Tool = {
   id: string;
   name: string;
   icon: LucideIcon;
-  /** Status line on the Home tile until the tool has live data. */
-  status: string;
   tip: ToolTip;
   /** The tool's screen, below the shared header. Tools without one show "Coming soon". */
   Page?: ComponentType;
-  /** Live one-line status for the Tools tile (FR-01), e.g. "2 sessions today · 50 min". */
-  useStatus?: () => string;
 };

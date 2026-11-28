@@ -10,7 +10,6 @@ import {
   nextDue,
   recentSubjects,
   revisionLabel,
-  statusLine,
   undoRevised,
   upcoming,
   type Topic,
@@ -49,7 +48,6 @@ describe("revision planner", () => {
     expect(revisionLabel(topics[0]!, today)).toBe("Revision 3 · day 7");
     expect(revisionLabel(topics[1]!, today)).toBe("Revision 2 · day 3");
     expect(revisionLabel(topics[2]!, today)).toBe("Revision 4 · day 14");
-    expect(statusLine(topics, today)).toBe("3 revisions due");
   });
 
   it("can't mark a revision before it's due", () => {
@@ -82,8 +80,6 @@ describe("revision planner", () => {
     expect(dueToday(all, today).map((t) => t.id)).toEqual(["due"]);
     expect(upcoming(all, today).map((t) => t.id)).toEqual(["soon", "later"]);
     expect(dueOn(all, day(21)).map((t) => t.id)).toEqual(["soon", "later"]);
-    expect(statusLine([soon], today)).toBe("Nothing due today · 1 tomorrow");
-    expect(statusLine([], today)).toBe("Nothing to revise");
   });
 
   it("offers recent subjects, newest first, without repeats", () => {

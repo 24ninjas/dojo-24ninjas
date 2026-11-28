@@ -4,7 +4,6 @@ import {
   moveTo,
   newTask,
   quadrantFor,
-  statusLine,
   toggleDone,
   toggleTop,
   topCandidates,
@@ -76,12 +75,5 @@ describe("Eisenhower matrix", () => {
       t("done", "do", { done: true }),
     ];
     expect(topCandidates(list, today).map((x) => x.id)).toEqual(["d", "s"]);
-  });
-
-  it("summarises tasks for the Tools tile", () => {
-    expect(statusLine([])).toBe("No tasks yet");
-    expect(statusLine([t("a", "do"), t("b", "schedule")])).toBe("1 to do now · 2 open");
-    expect(statusLine([t("b", "schedule")])).toBe("1 open task");
-    expect(statusLine([t("a", "do", { done: true })])).toBe("All done");
   });
 });

@@ -189,8 +189,3 @@ export function formatClock(ms: number) {
   const s = total % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
-
-export function statusLine({ count, minutes }: { count: number; minutes: number }) {
-  if (count === 0) return "Ready for a focus session";
-  return `${count} session${count === 1 ? "" : "s"} today · ${minutes} min`;
-}
