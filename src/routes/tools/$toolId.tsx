@@ -3,9 +3,6 @@ import { getTool } from "@/tools";
 import { ToolHeader } from "@/components/ToolHeader";
 
 export const Route = createFileRoute("/tools/$toolId")({
-  // Optional view inside a tool, e.g. /tools/task-list?view=top opens the Top 3 list.
-  validateSearch: (s: Record<string, unknown>): { view?: string } =>
-    typeof s["view"] === "string" ? { view: s["view"] } : {},
   loader: ({ params }) => {
     const tool = getTool(params.toolId);
     if (!tool) throw notFound();

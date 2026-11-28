@@ -171,6 +171,21 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    /*
+     * Dojo is an app, not a page to read: a tap on text must never select it or open
+     * Chrome's "Touch to Search" panel or the long-press callout. Fields stay editable.
+     */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
   }
 
   h1,

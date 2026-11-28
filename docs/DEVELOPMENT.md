@@ -220,7 +220,16 @@ viewport. Useful tricks:
   Home Screen steps. Installing asks for persistent storage again.
 - **Task List:** a plain tap opens the task sheet (the PRD's "tap to move"). The
   mockup's "tap and hold" was dropped because students wouldn't find it. New tasks
-  default to Important and not Urgent (Schedule).
+  default to Important and not Urgent (Schedule). Each task is one line, with "…"; the
+  sheet shows it in full. "Clear N done" asks first, then offers Undo.
+- **Top 3 is automatic** (`topToday`): the first three tasks in matrix order (Do now,
+  Schedule, Delegate, Drop; list order within each). Tasks ticked off today keep their
+  place, so finishing all three clears the day; they drop out tomorrow. There is no
+  Top 3 screen or starring any more (an old `top` field in saved tasks is ignored), and
+  Today shows the three with a focus button on each open one.
+- **No text selection outside fields:** `body` has `user-select: none` and
+  `-webkit-touch-callout: none` so taps never trigger Chrome's "Touch to Search" or the
+  long-press menu; inputs and textareas opt back in.
 - **Revision Planner:** revisions fall due on day 1, 3, 7, 14 and 30 after studying.
   If one is done late, the next keeps its usual gap from that revision, so one missed
   day doesn't make everything due at once. The rule is in `nextDue` in `spaced.ts`.
@@ -228,10 +237,10 @@ viewport. Useful tricks:
   this month count today only once it's done. Students can tap a past day to fix a
   forgotten tick.
 - **Focus Timer, what you work on:** the "Working on" pill opens a sheet of today's
-  open top 3 tasks, with "Something else" for free text. Each open top 3 task (on Today
-  and in Task List's Top 3) has a timer button: it sets the label, starts focus now
+  open top 3 tasks, with "Something else" for free text. Each open top 3 task on Today
+  has a timer button: it sets the label, starts focus now
   (ending a break if one is on; a running focus carries on) and opens the Focus Timer
-  (`useFocusOn`, `focusNow` in `engine.ts`). The ring shows only the phase; the dots
+  (`useFocusOn`, `focusNow` in `engine.ts`). The focus picker lists the same top 3. The ring shows only the phase; the dots
   show the round. Today's session count lives on Today, not under the timer.
 - **Tools page tiles are just a big icon and the name.** Live numbers (sessions,
   streaks, due counts) belong on Today, so tools no longer have a status line.

@@ -1,30 +1,32 @@
 import { useEffect, useId, useState } from "react";
-import { format } from "date-fns";
-import { ArrowLeft, ArrowRight, Check, Plus, Star, Trash2 } from "lucide-react";
-import { useSearch } from "@tanstack/react-router";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Chip } from "@/components/Chip";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { BrushCheck } from "@/components/feedback";
 import { useHaptic } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import {
   QUADRANTS,
-  TOP_N,
-  dayKey,
   moveTo,
   newTask,
   quadrantFor,
   finishesTop3,
   toggleDone,
-  toggleTop,
-  topCandidates,
-  topToday,
   type Quadrant,
   type Task,
 } from "./matrix";
-import { FocusOnButton } from "@/tools/focus-timer/FocusOnButton";
 import { useTasks } from "./store";
 
 const QUADRANT_STYLE: Record<Quadrant, { box: string; title: string; text: string }> = {
@@ -40,8 +42,7 @@ const QUADRANT_STYLE: Record<Quadrant, { box: string; title: string; text: strin
 
 export function TaskList() {
   const [tasks, setTasks, ready] = useTasks();
-  const search: { view?: string } = useSearch({ strict: false });
-  const [view, setView] = useState<"matrix" | "top">(search.view === "top" ? "top" : "matrix");
+  const [confirmClear, setConfirmClear] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = tasks.find((t) => t.id === openId) ?? null;
   const haptic = useHaptic();
@@ -59,16 +60,9 @@ export function TaskList() {
   const sheet = (
     <TaskSheet
       task={open}
-      tasks={tasks}
       onClose={() => setOpenId(null)}
       onMove={(q) => open && update(open.id, (t) => moveTo(t, q))}
       onRename={(text) => open && update(open.id, (t) => ({ ...t, text }))}
-      onTop={() => {
-        if (!open) return;
-        const next = toggleTop(tasks, open.id);
-        if (next === tasks) toast(`You already have ${TOP_N} for today. Remove one first.`);
-        else void setTasks(next);
-      }}
       onDelete={() => {
         if (!open) return;
         const removed = open;
@@ -80,21 +74,6 @@ export function TaskList() {
       }}
     />
   );
-
-  if (view === "top") {
-    return (
-      <>
-        <TopThree
-          tasks={tasks}
-          onBack={() => setView("matrix")}
-          onToggle={toggle}
-          onOpen={setOpenId}
-          setTasks={setTasks}
-        />
-        {sheet}
-      </>
-    );
-  }
 
   const doneCount = tasks.filter((t) => t.done).length;
 
@@ -156,31 +135,54 @@ export function TaskList() {
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-3 px-2">
-        {doneCount > 0 ? (
-          <button
-            type="button"
-            className="-ml-2 h-11 px-2 text-xs text-foreground/60 underline-offset-4 active:underline"
-            onClick={() => {
-              const removed = tasks.filter((t) => t.done);
-              void setTasks((list) => list.filter((t) => !t.done));
-              toast(`Cleared ${removed.length} done`, {
-                action: {
-                  label: "Undo",
-                  onClick: () => void setTasks((list) => [...list, ...removed]),
-                },
-              });
-            }}
+      <div className="flex min-h-11 items-center justify-between gap-3 px-2">
+        <span className="text-xs leading-4 text-foreground/60">
+          Tap a task to move or edit it. Today shows the first 3.
+        </span>
+        {doneCount > 0 && (
+          <Button
+            variant="secondary"
+            className="shrink-0 px-4"
+            onClick={() => setConfirmClear(true)}
           >
             Clear {doneCount} done
-          </button>
-        ) : (
-          <span className="text-xs leading-4 text-foreground/60">Tap a task to move it</span>
+          </Button>
         )}
-        <Button variant="secondary" className="px-4" onClick={() => setView("top")}>
-          Top 3 for today <ArrowRight size={16} strokeWidth={2} aria-hidden />
-        </Button>
       </div>
+
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-[20px]">
+          <AlertDialogHeader className="text-left">
+            <AlertDialogTitle>
+              Clear {doneCount} done task{doneCount === 1 ? "" : "s"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {doneCount === 1 ? "It'll" : "They'll"} be removed from your list. You can undo right
+              after.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="mt-0">
+              {doneCount === 1 ? "Keep it" : "Keep them"}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-secondary text-secondary-foreground hover:bg-secondary/90"
+              onClick={() => {
+                const removed = tasks.filter((t) => t.done);
+                void setTasks((list) => list.filter((t) => !t.done));
+                toast(`Cleared ${removed.length} done`, {
+                  action: {
+                    label: "Undo",
+                    onClick: () => void setTasks((list) => [...list, ...removed]),
+                  },
+                });
+              }}
+            >
+              Clear
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {sheet}
     </div>
   );
@@ -191,50 +193,32 @@ function TaskRow({
   onToggle,
   onOpen,
   dim,
-  big,
-  focus,
 }: {
   task: Task;
   onToggle: () => void;
   onOpen: () => void;
   dim?: string;
-  big?: boolean;
-  /** Show the "focus on this" timer button (top 3 view). */
-  focus?: boolean;
 }) {
   return (
     <div className="flex items-center">
       <label className="-ml-3 flex size-11 shrink-0 cursor-pointer items-center justify-center">
-        <BrushCheck
-          checked={t.done}
-          onChange={onToggle}
-          aria-label={`${t.text}: done`}
-          size={big ? 20 : 18}
-        />
+        <BrushCheck checked={t.done} onChange={onToggle} aria-label={`${t.text}: done`} size={18} />
       </label>
       <button
         type="button"
         onClick={onOpen}
+        title={t.text}
         className={cn(
-          "-ml-1 flex min-h-11 flex-1 items-center py-1.5 text-left leading-[1.35] break-words",
-          big ? "text-[15px]" : "text-[13px]",
+          "-ml-1 flex min-h-11 min-w-0 flex-1 items-center py-1.5 text-left text-[13px] leading-[1.35]",
           dim,
           t.done && "text-foreground/60",
         )}
       >
-        <span className="fb-strike min-w-0" data-done={t.done}>
-          {t.top === dayKey() && !big && (
-            <Star
-              size={11}
-              strokeWidth={2.5}
-              aria-label="Top 3 today"
-              className="-mt-0.5 mr-1 inline fill-secondary text-secondary"
-            />
-          )}
+        {/* One line per task; the full text is in the task sheet. */}
+        <span className="fb-strike inline-block max-w-full truncate" data-done={t.done}>
           {t.text}
         </span>
       </button>
-      {focus && !t.done && <FocusOnButton text={t.text} className="-mr-2" />}
     </div>
   );
 }
@@ -308,26 +292,20 @@ function QuickAdd({ onAdd }: { onAdd: (text: string, q: Quadrant) => void }) {
 
 function TaskSheet({
   task,
-  tasks,
   onClose,
   onMove,
   onRename,
-  onTop,
   onDelete,
 }: {
   task: Task | null;
-  tasks: Task[];
   onClose: () => void;
   onMove: (q: Quadrant) => void;
   onRename: (text: string) => void;
-  onTop: () => void;
   onDelete: () => void;
 }) {
   const id = useId();
   const [draft, setDraft] = useState("");
   useEffect(() => setDraft(task?.text ?? ""), [task?.id, task?.text]);
-  const picked = task?.top === dayKey();
-  const full = topToday(tasks).length >= TOP_N;
 
   const saveText = () => {
     const v = draft.trim();
@@ -359,21 +337,6 @@ function TaskSheet({
               </div>
             </div>
 
-            <Button
-              variant={picked ? "default" : "outline"}
-              disabled={!picked && (full || task.done)}
-              onClick={onTop}
-              className="h-12"
-            >
-              <Star
-                size={18}
-                strokeWidth={2}
-                aria-hidden
-                className={cn(picked && "fill-current")}
-              />
-              {picked ? "In today's top 3" : full ? "Top 3 is full today" : "Add to today's top 3"}
-            </Button>
-
             <div className="flex flex-col gap-2">
               <label htmlFor={id} className="text-xs tracking-[0.1em] text-foreground/60 uppercase">
                 Edit
@@ -401,115 +364,5 @@ function TaskSheet({
         )}
       </DrawerContent>
     </Drawer>
-  );
-}
-
-function TopThree({
-  tasks,
-  onBack,
-  onToggle,
-  onOpen,
-  setTasks,
-}: {
-  tasks: Task[];
-  onBack: () => void;
-  onToggle: (id: string) => void;
-  onOpen: (id: string) => void;
-  setTasks: (fn: (list: Task[]) => Task[]) => unknown;
-}) {
-  const today = dayKey();
-  const top = topToday(tasks, today);
-  const candidates = topCandidates(tasks, today);
-  const full = top.length >= TOP_N;
-  const allDone = top.length > 0 && top.every((t) => t.done);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs leading-4 tracking-[0.1em] text-foreground/60 uppercase">
-            {format(new Date(), "EEEE · d MMM")}
-          </p>
-          <h2 className="mt-1 text-2xl font-bold">Top 3 for today</h2>
-        </div>
-        <Button variant="outline" onClick={onBack} className="px-4">
-          <ArrowLeft size={16} strokeWidth={2} aria-hidden /> Matrix
-        </Button>
-      </div>
-
-      <ol className="flex flex-col gap-2">
-        {Array.from({ length: TOP_N }, (_, i) => {
-          const t = top[i];
-          return (
-            <li
-              key={t?.id ?? `empty-${i}`}
-              className={cn(
-                "flex min-h-[60px] items-center gap-3 rounded-[20px] px-4",
-                t ? "border border-border" : "border border-dashed border-input",
-              )}
-            >
-              <span className="w-4 font-heading text-lg font-bold text-secondary-ink">{i + 1}</span>
-              {t ? (
-                <div className="min-w-0 flex-1">
-                  <TaskRow
-                    task={t}
-                    big
-                    focus
-                    onToggle={() => onToggle(t.id)}
-                    onOpen={() => onOpen(t.id)}
-                  />
-                </div>
-              ) : (
-                <span className="text-sm text-foreground/50">Pick a task below</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {top.length > 0 && (
-        <p className="-mt-2 px-1 text-xs text-foreground/60" aria-live="polite">
-          {allDone
-            ? "All done. That's ninja mode."
-            : "Tick each one when it's done. Tap a task to change it, or the timer to focus on it."}
-        </p>
-      )}
-
-      <section>
-        <h3 className="mb-1 font-sans text-xs tracking-[0.1em] text-foreground/60 uppercase">
-          From Do now and Schedule
-        </h3>
-        {candidates.length === 0 ? (
-          <p className="py-3 text-sm text-foreground/60">
-            {tasks.length === 0
-              ? "Add tasks in the matrix first."
-              : "No more open tasks in Do now or Schedule."}
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {candidates.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 py-1">
-                <span
-                  className={cn(
-                    "size-2 shrink-0 rounded-full",
-                    t.q === "do" ? "bg-primary" : "bg-secondary",
-                  )}
-                  aria-label={t.q === "do" ? "Do now" : "Schedule"}
-                />
-                <span className="min-w-0 flex-1 text-sm break-words">{t.text}</span>
-                <button
-                  type="button"
-                  disabled={full}
-                  aria-label={`Add ${t.text} to top 3`}
-                  onClick={() => setTasks((l) => toggleTop(l, t.id, today))}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-input active:bg-muted disabled:opacity-40"
-                >
-                  <Plus size={18} strokeWidth={2} aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
   );
 }

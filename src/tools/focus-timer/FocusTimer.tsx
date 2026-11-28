@@ -322,12 +322,12 @@ function TaskPicker({ label, onChange }: { label: string; onChange: (v: string) 
                 What are you working on?
               </DrawerTitle>
               <DrawerDescription className="mt-1 text-left text-[13px] text-foreground/60">
-                {top.length ? "Pick one of today's top 3." : "No top 3 picked for today yet."}
+                {top.length ? "Pick one of today's top 3." : "No open tasks yet."}
               </DrawerDescription>
             </div>
 
             {top.length > 0 ? (
-              <ul className="grid gap-px overflow-hidden rounded-[18px] border border-border bg-border">
+              <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[18px] border border-border bg-border">
                 {top.map((t) => (
                   <li key={t.id} className="bg-background">
                     <button
@@ -336,7 +336,7 @@ function TaskPicker({ label, onChange }: { label: string; onChange: (v: string) 
                       onClick={() => pick(t.text)}
                       className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm leading-[1.35] active:bg-muted"
                     >
-                      <span className="flex-1">{t.text}</span>
+                      <span className="min-w-0 flex-1 truncate">{t.text}</span>
                       {t.text === label && (
                         <Check
                           size={18}
@@ -353,11 +353,10 @@ function TaskPicker({ label, onChange }: { label: string; onChange: (v: string) 
               <Link
                 to="/tools/$toolId"
                 params={{ toolId: "task-list" }}
-                search={{ view: "top" }}
                 className="flex min-h-12 items-center gap-3 rounded-[18px] border border-border px-3.5 text-[15px] font-semibold text-primary-ink active:bg-muted"
               >
                 <ListChecks size={18} strokeWidth={2} aria-hidden />
-                <span className="flex-1">Pick your top 3 for today</span>
+                <span className="flex-1">Add your tasks</span>
                 <ChevronRight size={18} strokeWidth={2} aria-hidden />
               </Link>
             )}

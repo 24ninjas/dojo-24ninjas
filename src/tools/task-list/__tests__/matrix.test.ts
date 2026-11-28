@@ -5,14 +5,11 @@ import {
   newTask,
   quadrantFor,
   toggleDone,
-  toggleTop,
-  topCandidates,
   topToday,
   type Task,
 } from "../matrix";
 
 const now = new Date(2026, 10, 20, 9);
-const today = "2026-11-20";
 const t = (id: string, q: Task["q"], extra: Partial<Task> = {}): Task => ({
   ...newTask(id, q, now, id),
   ...extra,
@@ -38,42 +35,35 @@ describe("Eisenhower matrix", () => {
     expect(moveTo(done, "drop").q).toBe("drop");
   });
 
-  it("picks at most 3 for today, Do now first", () => {
-    let list = [t("s1", "schedule"), t("d1", "do"), t("s2", "schedule"), t("d2", "do")];
-    for (const id of ["s1", "d1", "s2"]) list = toggleTop(list, id, today);
-    expect(topToday(list, today).map((x) => x.id)).toEqual(["d1", "s1", "s2"]);
-    expect(toggleTop(list, "d2", today)).toBe(list); // a fourth is refused
-    list = toggleTop(list, "s1", today);
-    expect(topToday(list, today)).toHaveLength(2);
+  it("picks today's top 3 by itself: Do now, then Schedule, Delegate, Drop", () => {
+    const list = [
+      t("x", "drop"),
+      t("g", "delegate"),
+      t("s1", "schedule"),
+      t("d1", "do"),
+      t("s2", "schedule"),
+      t("old", "do", { done: true, doneAt: new Date(2026, 10, 19).toISOString() }),
+    ];
+    expect(topToday(list, now).map((x) => x.id)).toEqual(["d1", "s1", "s2"]);
+    expect(topToday([t("x", "drop"), t("g", "delegate")], now).map((x) => x.id)).toEqual([
+      "g",
+      "x",
+    ]);
+  });
+
+  it("keeps tasks ticked off today in place, so the top 3 can be finished", () => {
+    let list = [t("d1", "do"), t("d2", "do"), t("s1", "schedule"), t("s2", "schedule")];
+    list = list.map((x) => (x.id === "d1" ? toggleDone(x, now) : x));
+    expect(topToday(list, now).map((x) => x.id)).toEqual(["d1", "d2", "s1"]);
+    // Tomorrow the done task drops out and the next one moves up.
+    expect(topToday(list, new Date(2026, 10, 21, 9)).map((x) => x.id)).toEqual(["d2", "s1", "s2"]);
   });
 
   it("spots the tick that finishes today's top 3", () => {
-    const list = [
-      t("a", "do", { top: today, done: true }),
-      t("b", "do", { top: today }),
-      t("c", "schedule", { top: today }),
-      t("x", "do"),
-    ];
-    expect(finishesTop3(list, "b", today)).toBe(false); // c is still open
-    expect(finishesTop3(list, "x", today)).toBe(false); // not a top 3 task
-    const almost = list.map((x) => (x.id === "c" ? { ...x, done: true } : x));
-    expect(finishesTop3(almost, "b", today)).toBe(true);
-  });
-
-  it("yesterday's picks don't count today", () => {
-    const list = [t("a", "do", { top: "2026-11-19" })];
-    expect(topToday(list, today)).toEqual([]);
-    expect(topCandidates(list, today).map((x) => x.id)).toEqual(["a"]);
-  });
-
-  it("only suggests open Do now and Schedule tasks", () => {
-    const list = [
-      t("s", "schedule"),
-      t("d", "do"),
-      t("g", "delegate"),
-      t("x", "drop"),
-      t("done", "do", { done: true }),
-    ];
-    expect(topCandidates(list, today).map((x) => x.id)).toEqual(["d", "s"]);
+    const list = [toggleDone(t("a", "do"), now), t("b", "do"), t("c", "schedule"), t("x", "drop")];
+    expect(finishesTop3(list, "b", now)).toBe(false); // c is still open
+    expect(finishesTop3(list, "x", now)).toBe(false); // not in the top 3
+    const almost = list.map((x) => (x.id === "c" ? toggleDone(x, now) : x));
+    expect(finishesTop3(almost, "b", now)).toBe(true);
   });
 });

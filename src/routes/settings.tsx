@@ -35,7 +35,6 @@ function SettingsPage() {
         <AppSettings />
         <FocusSettings />
         <DataSettings />
-        <p className="px-1 text-xs leading-normal text-foreground/60">Dojo v0.1</p>
       </main>
     </div>
   );

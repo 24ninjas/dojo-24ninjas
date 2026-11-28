@@ -1,6 +1,6 @@
 /*
  * Eisenhower Matrix logic: sort tasks by urgent and important into
- * Do now, Schedule, Delegate and Drop, plus a "top 3 for today" pick.
+ * Do now, Schedule, Delegate and Drop. Today's top 3 follows from that order.
  */
 import { format } from "date-fns";
 
@@ -13,8 +13,6 @@ export type Task = {
   done: boolean;
   createdAt: string;
   doneAt?: string;
-  /** Local date (yyyy-MM-dd) this task was picked as a top 3 for. */
-  top?: string;
 };
 
 export const QUADRANTS: {
@@ -69,39 +67,25 @@ export function moveTo(t: Task, q: Quadrant): Task {
   return { ...t, q };
 }
 
-/** Today's top 3: picked tasks in the order of the matrix (Do now first). */
-export function topToday(tasks: Task[], today = dayKey()) {
-  const order = QUADRANTS.map((q) => q.id);
+const ORDER = QUADRANTS.map((q) => q.id);
+
+/**
+ * Today's top 3, picked automatically: Do now first, then Schedule, Delegate and Drop,
+ * keeping the list's order within each. Tasks ticked off today keep their place (shown
+ * done), so finishing all three clears the day instead of pulling in more.
+ */
+export function topToday(tasks: Task[], now = new Date()) {
+  const today = dayKey(now);
   return tasks
-    .filter((t) => t.top === today)
-    .sort((a, b) => order.indexOf(a.q) - order.indexOf(b.q))
-    .slice(0, TOP_N);
+    .filter((t) => !t.done || (t.doneAt !== undefined && dayKey(new Date(t.doneAt)) === today))
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => ORDER.indexOf(a.t.q) - ORDER.indexOf(b.t.q) || a.i - b.i)
+    .slice(0, TOP_N)
+    .map(({ t }) => t);
 }
 
-/** Open tasks worth picking for today: Do now first, then Schedule. */
 /** True when ticking `id` done would complete every one of today's top 3 (a clean sweep). */
-export function finishesTop3(tasks: Task[], id: string, today = dayKey()) {
-  const top = topToday(tasks, today);
+export function finishesTop3(tasks: Task[], id: string, now = new Date()) {
+  const top = topToday(tasks, now);
   return top.some((t) => t.id === id) && top.every((t) => t.done || t.id === id);
-}
-
-export function topCandidates(tasks: Task[], today = dayKey()) {
-  return tasks
-    .filter((t) => !t.done && t.top !== today && (t.q === "do" || t.q === "schedule"))
-    .sort((a, b) => (a.q === b.q ? 0 : a.q === "do" ? -1 : 1));
-}
-
-/** Pick or un-pick a task for today. Refuses a fourth pick. */
-export function toggleTop(tasks: Task[], id: string, today = dayKey()): Task[] {
-  const t = tasks.find((x) => x.id === id);
-  if (!t) return tasks;
-  if (t.top === today) {
-    return tasks.map((x) => {
-      if (x.id !== id) return x;
-      const { top: _t, ...rest } = x;
-      return rest;
-    });
-  }
-  if (topToday(tasks, today).length >= TOP_N) return tasks;
-  return tasks.map((x) => (x.id === id ? { ...x, top: today } : x));
 }

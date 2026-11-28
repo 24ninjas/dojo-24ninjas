@@ -44,14 +44,12 @@ function Section({
   title,
   toolId,
   toolName,
-  view,
   showLink = true,
   children,
 }: {
   title: string;
   toolId: string;
   toolName: string;
-  view?: string;
   /** Hidden while the section is empty: the empty card itself is the way in. */
   showLink?: boolean;
   children: ReactNode;
@@ -64,7 +62,6 @@ function Section({
           <Link
             to="/tools/$toolId"
             params={{ toolId }}
-            search={view ? { view } : {}}
             className="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-[13px] font-semibold text-primary-ink"
           >
             {toolName}
@@ -83,12 +80,10 @@ const emptyText = "px-3.5 py-3 text-sm text-foreground/60";
 /** An empty section's call to action: the whole card opens the tool. */
 function StartCard({
   toolId,
-  view,
   icon: Icon,
   children,
 }: {
   toolId: string;
-  view?: string;
   icon: LucideIcon;
   children: ReactNode;
 }) {
@@ -96,7 +91,6 @@ function StartCard({
     <Link
       to="/tools/$toolId"
       params={{ toolId }}
-      search={view ? { view } : {}}
       className={`${box} flex min-h-[52px] items-center gap-3 py-3 pr-3 pl-3.5 text-[15px] font-semibold text-primary-ink active:bg-muted`}
     >
       <span
@@ -277,22 +271,17 @@ export function TodayView() {
               title="Top 3 tasks"
               toolId="task-list"
               toolName="Task List"
-              view="top"
               showLink={top.length > 0}
             >
-              {tasks.length === 0 ? (
+              {top.length === 0 ? (
                 <StartCard toolId="task-list" icon={ListChecks}>
-                  Start adding your tasks
-                </StartCard>
-              ) : top.length === 0 ? (
-                <StartCard toolId="task-list" view="top" icon={ListChecks}>
-                  Pick your top 3 for today
+                  {tasks.length === 0 ? "Start adding your tasks" : "Add your next tasks"}
                 </StartCard>
               ) : (
-                <ul className={`${box} grid gap-px bg-border`}>
+                <ul className={`${box} grid grid-cols-1 gap-px bg-border`}>
                   {top.map((t) => (
                     <li key={t.id} className="flex items-center bg-background pr-1.5">
-                      <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-3.5 text-sm leading-[1.35]">
+                      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-3.5 text-sm leading-[1.35]">
                         <BrushCheck
                           checked={t.done}
                           onChange={() => {
@@ -301,7 +290,7 @@ export function TodayView() {
                           }}
                         />
                         <span
-                          className={`fb-strike transition-colors ${t.done ? "text-foreground/60" : ""}`}
+                          className={`fb-strike inline-block max-w-full min-w-0 truncate transition-colors ${t.done ? "text-foreground/60" : ""}`}
                           data-done={t.done}
                         >
                           {t.text}
@@ -371,7 +360,7 @@ export function TodayView() {
               ) : due.length === 0 ? (
                 <p className={`${box} ${emptyText}`}>Nothing to revise today.</p>
               ) : (
-                <ul className={`${box} grid gap-px bg-border`}>
+                <ul className={`${box} grid grid-cols-1 gap-px bg-border`}>
                   {due.map((t) => (
                     <li
                       key={t.id}
