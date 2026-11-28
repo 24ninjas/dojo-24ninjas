@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { META_NS, getItem, readAll, removeItem, replaceAll, setItem, subscribe } from "../db";
+import {
+  META_NS,
+  clearAll,
+  getItem,
+  readAll,
+  removeItem,
+  replaceAll,
+  setItem,
+  subscribe,
+} from "../db";
 
 describe("storage db", () => {
   it("round-trips values of any structured type", async () => {
@@ -29,6 +38,17 @@ describe("storage db", () => {
     await setItem(META_NS, "lastBackupAt", "2026-01-01T00:00:00.000Z");
     expect(await readAll()).toEqual({ "focus-timer": { sessions: 2 }, app: { x: true } });
     expect((await readAll({ includeMeta: true }))[META_NS]).toBeDefined();
+  });
+
+  it("clearAll deletes everything, meta included, and tells listeners", async () => {
+    await setItem("task-list", "tasks", [1]);
+    await setItem(META_NS, "firstUseAt", "2026-01-01T00:00:00.000Z");
+    const heard = vi.fn();
+    const unsub = subscribe("task-list", "tasks", heard);
+    await clearAll();
+    expect(await readAll({ includeMeta: true })).toEqual({});
+    expect(heard).toHaveBeenCalled();
+    unsub();
   });
 
   it("replaceAll swaps data but keeps meta", async () => {

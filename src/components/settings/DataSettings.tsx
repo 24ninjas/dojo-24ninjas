@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { format } from "date-fns";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import {
 import {
   RestoreError,
   applyBackup,
+  clearAll,
   readBackupFile,
   shareBackup,
   useLastBackupAt,
@@ -172,6 +173,65 @@ function ReminderRow() {
   );
 }
 
+/** Deletes everything Dojo keeps on this device, after a clear warning. */
+function ClearAllRow() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const clear = async () => {
+    setBusy(true);
+    try {
+      await clearAll();
+      // Start fresh: reload so every screen, timer and cache begins from empty.
+      window.location.assign("/");
+    } catch {
+      toast.error("Could not clear your data. Nothing was deleted.");
+      setBusy(false);
+      setOpen(false);
+    }
+  };
+  return (
+    <SettingsRow
+      label={<span className="text-destructive">Clear all data</span>}
+      hint="Delete everything Dojo saved on this device"
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 size={15} strokeWidth={2} aria-hidden /> Clear
+      </Button>
+      <AlertDialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-[20px]">
+          <AlertDialogHeader className="text-left">
+            <AlertDialogTitle>Delete all your data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your goals, tasks, habits, revisions, focus history and settings will be deleted from
+              this device. This can't be undone. Back up first if you might want it later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="mt-0" disabled={busy}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault(); // keep the dialog open until the reload
+                void clear();
+              }}
+            >
+              Delete everything
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </SettingsRow>
+  );
+}
+
 /** "Your data" group: storage status, backup, restore and the reminder (FR-10, FR-11). */
 export function DataSettings() {
   return (
@@ -180,6 +240,7 @@ export function DataSettings() {
       <BackupRow />
       <RestoreRow />
       <ReminderRow />
+      <ClearAllRow />
     </SettingsGroup>
   );
 }

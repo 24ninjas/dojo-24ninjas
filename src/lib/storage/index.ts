@@ -3,6 +3,7 @@ export {
   setItem,
   removeItem,
   readAll,
+  clearAll,
   subscribe,
   subscribeAll,
   isStorageAvailable,

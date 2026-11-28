@@ -177,6 +177,18 @@ export async function replaceAll(snapshot: Snapshot): Promise<void> {
   fire("*");
 }
 
+/**
+ * Delete everything Dojo stores on this device, meta included, in one transaction.
+ * Used by Settings → Clear all data; callers reload the app afterwards.
+ */
+export async function clearAll(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(STORE, "readwrite");
+  tx.objectStore(STORE).clear();
+  await done(tx);
+  fire("*");
+}
+
 /** Test helper: drop the cached connection so a fresh fake database can be used. */
 export function __resetForTests() {
   dbPromise?.then((db) => db.close()).catch(() => {});

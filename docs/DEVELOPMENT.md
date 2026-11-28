@@ -211,6 +211,9 @@ viewport. Useful tricks:
 - **Backup on Android goes out as `.txt`.** Chrome's share sheet refuses `.json`, so
   `shareBackup` tries `.json`, then the same JSON as `.txt`, then a download. Restore
   accepts both.
+- **Clear all data** (Settings → Your data): after a warning, `clearAll()` empties the
+  whole `dojo` store, meta included, then reloads at `/`, so the app starts as new
+  (welcome tour and all). The theme choice (localStorage) and offline caches stay.
 - **Backup reminder** (the PRD's open question) does both: every 14 days (7 days or
   off in Settings) since the last backup or first use, and after milestones (a new
   goal, every 7-day habit streak). "Later" snoozes the time-based reminder for 3 days;
