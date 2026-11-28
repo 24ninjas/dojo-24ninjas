@@ -31,7 +31,7 @@ function StorageRow() {
   const { status, request } = useStorageStatus();
   const hint =
     status === "protected"
-      ? "Saved on this phone only"
+      ? "Saved on this device only"
       : status === "unsupported"
         ? "This browser can't protect storage. Back up often."
         : "The browser may clear it when space runs low";
