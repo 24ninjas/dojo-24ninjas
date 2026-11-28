@@ -4,11 +4,12 @@ import {
   bestStreak,
   currentStreak,
   dayState,
+  editHabit,
+  fromStored,
   mark,
   monthCount,
   monthGrid,
   newHabit,
-  nudge,
   sentence,
   type Habit,
 } from "../habits";
@@ -94,22 +95,25 @@ describe("habit tracker", () => {
     expect(g.days).toHaveLength(30);
   });
 
-  it("nudges: never miss twice, then a fresh start", () => {
-    let h = newHabit(EXAMPLES[0]!, d(10), "h");
-    h = mark(h, k(18), "full", today);
-    expect(nudge(h, today)).toMatchObject({ level: "warn", title: "Never miss twice." }); // missed the 19th
-    h = mark(h, k(18), null, today);
-    expect(nudge(h, today)).toMatchObject({ level: "warn", title: "Fresh start today." });
-    h = mark(h, k(20), "mini", today);
-    expect(nudge(h, today)).toMatchObject({ level: "ok", title: "Done for today." });
+  it("edits the wording but keeps the start and every tick", () => {
+    const h = mockupHabit();
+    const e = editHabit(h, {
+      after: "After I eat lunch.",
+      will: "solve two problems",
+      mini: "One.",
+    });
+    expect(e).toMatchObject({ id: "h", after: "eat lunch", will: "solve two problems" });
+    expect(e.start).toBe(h.start);
+    expect(e.log).toEqual(h.log);
   });
 
-  it("doesn't nag on day one", () => {
-    expect(nudge(newHabit(EXAMPLES[0]!, today, "h"), today).level).toBe("ok");
+  it("reads the old single habit as a list until the list is saved", () => {
+    const h = mockupHabit();
+    expect(fromStored(null, h)).toEqual([h]);
+    expect(fromStored(null, null)).toEqual([]);
+    expect(fromStored([], h)).toEqual([]); // the list wins once it exists
   });
-});
 
-describe("streak milestone", () => {
   it("fires on each full week, only once today is ticked", async () => {
     const { isStreakMilestone } = await import("../habits");
     let h = newHabit(EXAMPLES[0]!, d(1), "h");

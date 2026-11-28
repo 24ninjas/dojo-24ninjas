@@ -1,9 +1,8 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen,
   Check,
-  ChevronLeft,
   ChevronRight,
   Flame,
   ListChecks,
@@ -16,6 +15,7 @@ import { BrushCheck, RingCheck, RollingNumber } from "@/components/feedback";
 import { useHaptic } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import { BackupNudge, InstallNudge } from "@/components/Nudges";
+import { Carousel } from "@/components/Carousel";
 import { TodayDate } from "@/components/TodayDate";
 import { todayStats } from "@/tools/focus-timer/engine";
 import { FocusOnButton } from "@/tools/focus-timer/FocusOnButton";
@@ -28,8 +28,9 @@ import {
   key as habitKey,
   isStreakMilestone,
   mark,
+  type Habit,
 } from "@/tools/habit-tracker/habits";
-import { useHabit } from "@/tools/habit-tracker/store";
+import { useHabits } from "@/tools/habit-tracker/store";
 import { dueToday } from "@/tools/revision-planner/spaced";
 import { useTopics } from "@/tools/revision-planner/store";
 import { finishesTop3, toggleDone, topToday } from "@/tools/task-list/matrix";
@@ -135,81 +136,41 @@ function GoalSummary({ goal: g, now, className }: { goal: Goal; now: Date; class
   );
 }
 
-const arrowBtn =
-  "flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground/70 active:bg-muted disabled:opacity-30";
-
-/**
- * Active goals at the top of Today. One goal fills the width; several sit side by side
- * to swipe through (the next one peeks in), with arrow buttons and dots as a hint.
- */
-function GoalCarousel({ goals, now }: { goals: Goal[]; now: Date }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
-  if (goals.length === 1) return <GoalSummary goal={goals[0]!} now={now} />;
-
-  const cards = () => Array.from(track.current?.children ?? []) as HTMLElement[];
-  const goTo = (i: number) => {
-    const card = cards()[i];
-    if (!card || !track.current) return;
-    track.current.scrollTo({
-      left: card.offsetLeft - track.current.offsetLeft,
-      behavior: "smooth",
-    });
-  };
-  const onScroll = () => {
-    const el = track.current;
-    if (!el) return;
-    const x = el.scrollLeft;
-    const offsets = cards().map((c) => Math.abs(c.offsetLeft - el.offsetLeft - x));
-    setIndex(offsets.indexOf(Math.min(...offsets)));
-  };
-
+/** One habit on Today: what to do, after what, the streak, and a one-tap "Mark done". */
+function HabitToday({
+  habit: h,
+  now,
+  justMarked,
+  onMark,
+  className,
+}: {
+  habit: Habit;
+  now: Date;
+  justMarked: boolean;
+  onMark: () => void;
+  className?: string;
+}) {
+  const done = !!h.log[habitKey(now)];
   return (
-    <div role="region" aria-roledescription="carousel" aria-label="Active goals">
-      <div
-        ref={track}
-        onScroll={onScroll}
-        className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {goals.map((g) => (
-          <GoalSummary key={g.id} goal={g} now={now} className="w-[88%] shrink-0 snap-start" />
-        ))}
+    <div className={cn(box, "flex items-center gap-3 py-3 pr-3 pl-3.5", className)}>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-sm leading-[1.35] font-medium">
+          {h.will.charAt(0).toUpperCase() + h.will.slice(1)}
+        </p>
+        <p className="mt-0.5 truncate text-xs text-foreground/60">
+          After I {h.after} · <RollingNumber value={currentStreak(h, now)} />
+          -day streak
+        </p>
       </div>
-      <div className="mt-1.5 flex items-center justify-between">
-        <button
-          type="button"
-          aria-label="Previous goal"
-          disabled={index === 0}
-          onClick={() => goTo(index - 1)}
-          className={arrowBtn}
-        >
-          <ChevronLeft size={18} strokeWidth={2} aria-hidden />
-        </button>
-        <div className="flex items-center gap-1.5" aria-live="polite">
-          <span className="sr-only">
-            Goal {index + 1} of {goals.length}
-          </span>
-          {goals.map((g, i) => (
-            <span
-              key={g.id}
-              aria-hidden
-              className={cn(
-                "h-1.5 rounded-full transition-[width]",
-                i === index ? "w-4 bg-primary" : "w-1.5 bg-foreground/20",
-              )}
-            />
-          ))}
-        </div>
-        <button
-          type="button"
-          aria-label="Next goal"
-          disabled={index === goals.length - 1}
-          onClick={() => goTo(index + 1)}
-          className={arrowBtn}
-        >
-          <ChevronRight size={18} strokeWidth={2} aria-hidden />
-        </button>
-      </div>
+      {done ? (
+        <span className="inline-flex h-11 shrink-0 items-center gap-1.5 px-2 text-[13px] font-semibold text-primary-ink">
+          <RingCheck size={18} animate={justMarked} /> Done
+        </span>
+      ) : (
+        <Button size="sm" className="h-11 shrink-0 px-4" onClick={onMark}>
+          <Check size={16} strokeWidth={2} aria-hidden /> Mark done
+        </Button>
+      )}
     </div>
   );
 }
@@ -217,20 +178,18 @@ function GoalCarousel({ goals, now }: { goals: Goal[]; now: Date }) {
 export function TodayView() {
   const now = new Date();
   const [tasks, setTasks, tasksReady] = useTasks();
-  const [habit, setHabit, habitReady] = useHabit();
+  const [habits, setHabits, habitReady] = useHabits();
   const [topics, , topicsReady] = useTopics();
   const [goals, , goalsReady] = useGoals();
   const [sessions] = useSessions();
   const haptic = useHaptic();
-  // Animate the habit's check only when it was just ticked here, not on every visit.
-  const [justMarked, setJustMarked] = useState(false);
+  // Habits ticked here: their check draws in; nothing animates on a plain visit.
+  const [justMarked, setJustMarked] = useState<string[]>([]);
   const ready = tasksReady && habitReady && topicsReady && goalsReady;
 
   const top = topToday(tasks);
   const due = dueToday(topics, now);
   const focus = todayStats(sessions, now);
-  const todayKey = habitKey(now);
-  const habitDone = habit ? !!habit.log[todayKey] : false;
   // Goals still in progress, soonest deadline first (as in Goal Builder).
   const activeGoals = goals
     .filter((g) => !g.doneAt)
@@ -259,7 +218,15 @@ export function TodayView() {
               showLink={activeGoals.length > 0}
             >
               {activeGoals.length ? (
-                <GoalCarousel goals={activeGoals} now={now} />
+                <Carousel
+                  items={activeGoals}
+                  itemKey={(g) => g.id}
+                  label="Active goals"
+                  noun="goal"
+                  render={(g, className) => (
+                    <GoalSummary goal={g} now={now} className={className} />
+                  )}
+                />
               ) : (
                 <StartCard toolId="goal-builder" icon={Target}>
                   {goals.length ? "Set your next SMART goal" : "Set a SMART goal"}
@@ -304,46 +271,37 @@ export function TodayView() {
             </Section>
 
             <Section
-              title="Habit"
+              title={habits.length > 1 ? "Habits" : "Habit"}
               toolId="habit-tracker"
               toolName="Habit Tracker"
-              showLink={!!habit}
+              showLink={habits.length > 0}
             >
-              {!habit ? (
+              {habits.length === 0 ? (
                 <StartCard toolId="habit-tracker" icon={Flame}>
                   Start a tiny habit
                 </StartCard>
               ) : (
-                <div className={`${box} flex items-center gap-3 py-3 pr-3 pl-3.5`}>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm leading-[1.35] font-medium">
-                      {habit.will.charAt(0).toUpperCase() + habit.will.slice(1)}
-                    </p>
-                    <p className="mt-0.5 text-xs text-foreground/60">
-                      After I {habit.after} · <RollingNumber value={currentStreak(habit, now)} />
-                      -day streak
-                    </p>
-                  </div>
-                  {habitDone ? (
-                    <span className="inline-flex h-11 shrink-0 items-center gap-1.5 px-2 text-[13px] font-semibold text-primary-ink">
-                      <RingCheck size={18} animate={justMarked} /> Done
-                    </span>
-                  ) : (
-                    <Button
-                      size="sm"
-                      className="h-11 shrink-0 px-4"
-                      onClick={() => {
-                        const next = mark(habit, todayKey, "full", now);
+                <Carousel
+                  items={habits}
+                  itemKey={(h) => h.id}
+                  label="Habits"
+                  noun="habit"
+                  render={(h, className) => (
+                    <HabitToday
+                      habit={h}
+                      now={now}
+                      justMarked={justMarked.includes(h.id)}
+                      className={className}
+                      onMark={() => {
+                        const next = mark(h, habitKey(now), "full", now);
                         haptic("success");
-                        setJustMarked(true);
-                        void setHabit(next);
+                        setJustMarked((ids) => [...ids, h.id]);
+                        void setHabits((list) => list.map((x) => (x.id === h.id ? next : x)));
                         if (isStreakMilestone(next, now)) noteMilestone("streak");
                       }}
-                    >
-                      <Check size={16} strokeWidth={2} aria-hidden /> Mark done
-                    </Button>
+                    />
                   )}
-                </div>
+                />
               )}
             </Section>
 

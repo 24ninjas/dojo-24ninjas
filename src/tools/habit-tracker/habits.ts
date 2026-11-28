@@ -1,6 +1,6 @@
 /*
  * Atomic Habits logic (James Clear): habit stacking, the 2-minute rule, and
- * "never miss twice". One habit at a time, logged per local day.
+ * "never miss twice". Several habits, each logged per local day.
  */
 import {
   addDays,
@@ -58,15 +58,31 @@ export function newHabit(
   today = new Date(),
   id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
 ): Habit {
+  return { id, ...cleanFields(fields), start: key(today), log: {} };
+}
+
+type Fields = Pick<Habit, "after" | "will" | "mini">;
+
+function cleanFields(f: Fields): Fields {
   const clean = (s: string) => s.trim().replace(/[.\s]+$/, "");
   return {
-    id,
-    after: clean(fields.after).replace(/^after i\s+/i, ""),
-    will: clean(fields.will).replace(/^i will\s+/i, ""),
-    mini: fields.mini.trim(),
-    start: key(today),
-    log: {},
+    after: clean(f.after).replace(/^after i\s+/i, ""),
+    will: clean(f.will).replace(/^i will\s+/i, ""),
+    mini: f.mini.trim(),
   };
+}
+
+/** Change a habit's wording. Its start date and every tick stay. */
+export function editHabit(h: Habit, fields: Fields): Habit {
+  return { ...h, ...cleanFields(fields) };
+}
+
+/**
+ * The habit list as stored. Dojo used to keep one habit under the key "habit"; until
+ * the list is first saved, that habit (if any) is the list.
+ */
+export function fromStored(habits: Habit[] | null | undefined, legacy: Habit | null | undefined) {
+  return habits ?? (legacy ? [legacy] : []);
 }
 
 export function sentence(h: Pick<Habit, "after" | "will">) {
@@ -138,41 +154,6 @@ export function monthGrid(month: Date) {
   return {
     blanks,
     days: eachDayOfInterval({ start: first, end: endOfMonth(month) }),
-  };
-}
-
-export type Nudge = { level: "ok" | "warn"; title: string; body: string };
-
-/** The "never miss twice" note under the calendar. */
-export function nudge(h: Habit, today = new Date()): Nudge {
-  const todayDone = !!h.log[key(today)];
-  const yesterday = addDays(today, -1);
-  const missedYesterday = key(yesterday) >= h.start && !h.log[key(yesterday)];
-  const missedTwo =
-    missedYesterday && key(addDays(today, -2)) >= h.start && !h.log[key(addDays(today, -2))];
-
-  if (!todayDone && missedTwo)
-    return {
-      level: "warn",
-      title: "Fresh start today.",
-      body: "Don't try to catch up. Just do the 2-minute version and the habit is back.",
-    };
-  if (!todayDone && missedYesterday)
-    return {
-      level: "warn",
-      title: "Never miss twice.",
-      body: "You missed yesterday, and that's fine. Today counts double: do at least the 2-minute version.",
-    };
-  if (todayDone)
-    return {
-      level: "ok",
-      title: "Done for today.",
-      body: "Small wins add up. See you tomorrow, same time, same trigger.",
-    };
-  return {
-    level: "ok",
-    title: "Never miss twice.",
-    body: "Missing one day is fine. On a bad day, just do the 2-minute version.",
   };
 }
 

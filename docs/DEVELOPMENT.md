@@ -99,7 +99,7 @@ Keys in use:
 | `focus-timer` | `timer`, `prefs` (durations, keepAwake, alerts), `sessions`, `label` (what the student is working on) |
 | `goal-builder` | `goals`, `draft` |
 | `task-list` | `tasks` |
-| `habit-tracker` | `habit`, `past` |
+| `habit-tracker` | `habits` (list); legacy `habit`, `past` (read-only) |
 | `revision-planner` | `topics` |
 | `app` | `tipSeen:<toolId>`, `backupInterval`, `installDismissed`, `welcomeSeen`, `haptics` |
 | `meta` | `lastBackupAt`, `firstUseAt`, `backupMilestone`, `backupSnoozedUntil` |
@@ -236,9 +236,13 @@ viewport. Useful tricks:
 - **Revision Planner:** revisions fall due on day 1, 3, 7, 14 and 30 after studying.
   If one is done late, the next keeps its usual gap from that revision, so one missed
   day doesn't make everything due at once. The rule is in `nextDue` in `spaced.ts`.
-- **Habit Tracker:** one habit at a time. "Did 2-min" counts for the streak. Days done
-  this month count today only once it's done. Students can tap a past day to fix a
-  forgotten tick.
+- **Habit Tracker:** several habits, each a card with its stack, streak and month
+  calendar, plus edit (pencil, keeps start date and ticks) and delete (asks first).
+  Ticking is only by tapping a day (today or a past day; tap again to undo); there are
+  no Mark done / Undo buttons or "never miss twice" box on the tool page. Today shows
+  the habits in the same swipeable cards as goals, each with "Mark done". Old data:
+  the single `habit` is read as the list until `habits` is first saved; `habit` and
+  `past` stay untouched. "Did 2-min" marks from before still count and show as done.
 - **Focus Timer, what you work on:** the "Working on" pill opens a sheet of today's
   open top 3 tasks, with "Something else" for free text. Each open top 3 task on Today
   has a timer button: it sets the label, starts focus now
@@ -251,7 +255,8 @@ viewport. Useful tricks:
   a goal card reopens the wizard at S with the goal filled in (`DraftState.editId`);
   saving keeps the goal's id, created date and progress, caps progress at a smaller
   target and marks it done or not done to match (`applyEdit`). On Today, several active
-  goals show as swipeable cards (soonest deadline first) with prev/next arrows and dots.
+  goals show as swipeable cards (soonest deadline first) with prev/next arrows and dots
+  (`components/Carousel.tsx`, shared with habits).
 - **Tool pages have no back arrow:** the bottom menu's Tools tab does that job.
 - **Focus Timer:** time is stored as an end timestamp, not a countdown, so it survives
   Android throttling a background tab and reloads. Breaks start by themselves; the
