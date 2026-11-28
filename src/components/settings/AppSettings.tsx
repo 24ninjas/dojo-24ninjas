@@ -59,6 +59,7 @@ export function AppSettings() {
   const [haptics, setHaptics] = useHapticsSetting();
   return (
     <SettingsGroup title="App">
+      <WelcomeRow />
       <SwitchRow id="dark" label="Dark mode" checked={dark} onChange={setDark} />
       <SwitchRow
         id="haptics"
@@ -71,7 +72,6 @@ export function AppSettings() {
         }}
       />
       <InstallRow />
-      <WelcomeRow />
     </SettingsGroup>
   );
 }
