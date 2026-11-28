@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CircleCheck, Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,6 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { RingCheck, RollingNumber } from "@/components/feedback";
+import { useHaptic } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import { deadlineText, type Goal } from "./smart";
 
@@ -28,6 +30,9 @@ export function GoalCard({ goal: g, onProgress, onDelete }: Props) {
   const pct = Math.round((g.progress / g.target) * 100);
   const when = deadlineText(g);
   const late = !g.doneAt && when.endsWith("late");
+  const haptic = useHaptic();
+  // True once the goal is finished on this screen, so the check draws in only then.
+  const [justDone, setJustDone] = useState(false);
 
   return (
     <article className="flex flex-col gap-3 rounded-[20px] border border-border p-4">
@@ -76,18 +81,17 @@ export function GoalCard({ goal: g, onProgress, onDelete }: Props) {
       <div className="flex items-center gap-2">
         <p className="flex-1 text-sm">
           {g.doneAt && (
-            <CircleCheck
-              size={16}
-              strokeWidth={2}
-              aria-hidden
-              className="mr-1.5 inline text-primary-ink"
+            <RingCheck
+              size={18}
+              animate={justDone}
+              className="mr-1.5 inline align-[-3px] text-primary-ink"
             />
           )}
           <span className="font-semibold tabular-nums">
-            {g.progress} / {g.target}
+            <RollingNumber value={g.progress} /> / {g.target}
           </span>{" "}
           <span className="text-foreground/70">
-            {g.unit} · {pct}%
+            {g.unit} · <RollingNumber value={pct} />%
           </span>
         </p>
         <button
@@ -103,7 +107,12 @@ export function GoalCard({ goal: g, onProgress, onDelete }: Props) {
           type="button"
           aria-label={`One more ${g.unit}`}
           disabled={g.progress >= g.target}
-          onClick={() => onProgress(g.progress + 1)}
+          onClick={() => {
+            const finishing = g.progress + 1 >= g.target;
+            haptic(finishing ? "success" : "tick");
+            if (finishing) setJustDone(true);
+            onProgress(g.progress + 1);
+          }}
           className={cn(
             roundBtn,
             "border-0 bg-primary text-primary-foreground active:bg-primary/90",

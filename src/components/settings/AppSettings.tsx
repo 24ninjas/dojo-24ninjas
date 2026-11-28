@@ -6,6 +6,7 @@ import { useStored } from "@/lib/storage";
 import { useTheme } from "@/lib/theme";
 import { DEFAULT_PREFS, NS as FOCUS_NS, type FocusPrefs } from "@/tools/focus-timer/store";
 import { useWelcomeSeen } from "@/lib/welcome";
+import { useHapticsSetting, vibrate } from "@/lib/feedback";
 import { SettingsGroup, SettingsRow, SwitchRow } from "./SettingsGroup";
 
 function InstallRow() {
@@ -55,9 +56,20 @@ function WelcomeRow() {
 
 export function AppSettings() {
   const { dark, setDark } = useTheme();
+  const [haptics, setHaptics] = useHapticsSetting();
   return (
     <SettingsGroup title="App">
       <SwitchRow id="dark" label="Dark mode" checked={dark} onChange={setDark} />
+      <SwitchRow
+        id="haptics"
+        label="Vibrate on actions"
+        hint="A light buzz when you tick something off (Android)"
+        checked={haptics}
+        onChange={(on) => {
+          void setHaptics(on);
+          if (on) vibrate("tick");
+        }}
+      />
       <InstallRow />
       <WelcomeRow />
     </SettingsGroup>

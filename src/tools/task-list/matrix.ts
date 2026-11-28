@@ -79,6 +79,12 @@ export function topToday(tasks: Task[], today = dayKey()) {
 }
 
 /** Open tasks worth picking for today: Do now first, then Schedule. */
+/** True when ticking `id` done would complete every one of today's top 3 (a clean sweep). */
+export function finishesTop3(tasks: Task[], id: string, today = dayKey()) {
+  const top = topToday(tasks, today);
+  return top.some((t) => t.id === id) && top.every((t) => t.done || t.id === id);
+}
+
 export function topCandidates(tasks: Task[], today = dayKey()) {
   return tasks
     .filter((t) => !t.done && t.top !== today && (t.q === "do" || t.q === "schedule"))

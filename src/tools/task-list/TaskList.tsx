@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Chip } from "@/components/Chip";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { BrushCheck } from "@/components/feedback";
+import { useHaptic } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import {
   QUADRANTS,
@@ -14,6 +16,7 @@ import {
   moveTo,
   newTask,
   quadrantFor,
+  finishesTop3,
   toggleDone,
   toggleTop,
   topCandidates,
@@ -40,12 +43,17 @@ export function TaskList() {
   const [view, setView] = useState<"matrix" | "top">(search.view === "top" ? "top" : "matrix");
   const [openId, setOpenId] = useState<string | null>(null);
   const open = tasks.find((t) => t.id === openId) ?? null;
+  const haptic = useHaptic();
 
   if (!ready) return null;
 
   const update = (id: string, fn: (t: Task) => Task) =>
     void setTasks((list) => list.map((t) => (t.id === id ? fn(t) : t)));
-  const toggle = (id: string) => update(id, (t) => toggleDone(t));
+  const toggle = (id: string) => {
+    const t = tasks.find((x) => x.id === id);
+    if (t && !t.done) haptic(finishesTop3(tasks, id) ? "success" : "tick");
+    update(id, (x) => toggleDone(x));
+  };
 
   const sheet = (
     <TaskSheet
@@ -193,12 +201,11 @@ function TaskRow({
   return (
     <div className="flex items-center">
       <label className="-ml-3 flex size-11 shrink-0 cursor-pointer items-center justify-center">
-        <input
-          type="checkbox"
+        <BrushCheck
           checked={t.done}
           onChange={onToggle}
           aria-label={`${t.text}: done`}
-          className="size-[18px] cursor-pointer accent-primary"
+          size={big ? 20 : 18}
         />
       </label>
       <button
@@ -208,10 +215,10 @@ function TaskRow({
           "-ml-1 flex min-h-11 flex-1 items-center py-1.5 text-left leading-[1.35] break-words",
           big ? "text-[15px]" : "text-[13px]",
           dim,
-          t.done && "text-foreground/60 line-through",
+          t.done && "text-foreground/60",
         )}
       >
-        <span className="min-w-0">
+        <span className="fb-strike min-w-0" data-done={t.done}>
           {t.top === dayKey() && !big && (
             <Star
               size={11}

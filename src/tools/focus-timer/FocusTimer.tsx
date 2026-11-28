@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { RingCheck, useRise } from "@/components/feedback";
 import { useStored } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { playAlert, unlockAudio } from "./alerts";
@@ -52,6 +53,8 @@ export function FocusTimer() {
   const [sessions, setSessions] = useSessions();
   const [label, setLabel] = useStored<string>(NS, "label", "");
   const [now, setNow] = useState(() => Date.now());
+  // Briefly shows "Focus done" in the ring when a session ends while Dojo is open.
+  const [celebrating, setCelebrating] = useState(false);
 
   const running = timer.status === "running";
   const screenOn = useWakeLock(running && prefs.keepAwake);
@@ -72,8 +75,15 @@ export function FocusTimer() {
       if (e.type === "focusDone") void setSessions((list) => addSession(list, e, label));
     }
     const last = events[events.length - 1]!;
+    if (last.type === "focusDone" && t - last.at < LATE_ALERT_MS) setCelebrating(true);
     if (prefs.alerts && t - last.at < LATE_ALERT_MS) playAlert(last.type);
   }, [setTimer, setSessions, prefs, label]);
+
+  useEffect(() => {
+    if (!celebrating) return;
+    const id = setTimeout(() => setCelebrating(false), 2600);
+    return () => clearTimeout(id);
+  }, [celebrating]);
 
   const ready = timerReady && prefsReady;
   useEffect(() => {
@@ -153,8 +163,23 @@ export function FocusTimer() {
             )}
           />
         </svg>
+        {celebrating && (
+          <div
+            role="status"
+            className="fb-fade-in absolute inset-[14px] flex flex-col items-center justify-center gap-2 rounded-full bg-background text-primary-ink"
+          >
+            <RingCheck size={64} />
+            <p className="font-heading text-xl font-bold">Focus done</p>
+            <p className="text-xs leading-4 tracking-[0.1em] text-foreground/60 uppercase">
+              Time for a break
+            </p>
+          </div>
+        )}
         <div
-          className="absolute inset-0 flex flex-col items-center justify-center gap-1.5"
+          className={cn(
+            "absolute inset-0 flex flex-col items-center justify-center gap-1.5",
+            celebrating && "invisible",
+          )}
           aria-hidden
         >
           <div className="font-heading text-[58px] leading-none font-bold tracking-[-0.03em] tabular-nums">
@@ -229,13 +254,15 @@ export function FocusTimer() {
 function RoundDots({ round, phase }: { round: number; phase: TimerState["phase"] }) {
   // A focus round counts as done once its break has started.
   const done = phase === "focus" ? round - 1 : round;
+  const popKey = useRise(done);
   return (
     <div role="img" aria-label={`Round ${round} of ${ROUNDS}`} className="flex gap-2.5">
       {Array.from({ length: ROUNDS }, (_, i) => (
         <span
-          key={i}
+          key={i === done - 1 ? `${i}-${popKey}` : i}
           className={cn(
             "size-2.5 rounded-full",
+            popKey > 0 && i === done - 1 && "fb-pop",
             i < done
               ? "bg-primary"
               : i === done && phase === "focus"

@@ -14,6 +14,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { RingCheck, RollingNumber, useRise } from "@/components/feedback";
+import { useHaptic } from "@/lib/feedback";
 import { noteMilestone } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 import {
@@ -167,7 +169,15 @@ function HabitView({
   const canGoBack = month > startOfMonth(parseISO(h.start));
   const canGoForward = !isSameMonth(month, today);
 
+  const haptic = useHaptic();
+  // Set when today is ticked on this screen, so the check and the calendar cell animate
+  // for a fresh tick but not on every visit.
+  const [justMarked, setJustMarked] = useState(false);
+  const flameKey = useRise(streak);
+
   const setToday = (m: "full" | "mini" | null) => {
+    if (m) haptic(m === "full" ? "success" : "tick");
+    setJustMarked(!!m);
     const next = mark(h, todayKey, m, today);
     setHabit(() => next);
     // Every full week of streak is a milestone worth backing up.
@@ -203,14 +213,18 @@ function HabitView({
 
       <div className="flex items-center gap-3.5">
         <Flame
+          key={flameKey}
           size={34}
           strokeWidth={2}
           aria-hidden
-          className={cn(streak > 0 ? "text-primary-ink" : "text-foreground/30")}
+          className={cn(
+            streak > 0 ? "text-primary-ink" : "text-foreground/30",
+            flameKey > 0 && "fb-pop",
+          )}
         />
         <div className="flex-1">
           <p className="font-heading text-[30px] leading-none font-bold tracking-[-0.025em]">
-            {streak} {streak === 1 ? "day" : "days"}
+            <RollingNumber value={streak} /> {streak === 1 ? "day" : "days"}
           </p>
           <p className="mt-1 text-xs leading-4 tracking-[0.1em] text-foreground/60 uppercase">
             Current streak · best {best}
@@ -218,7 +232,7 @@ function HabitView({
         </div>
         <div className="text-right">
           <p className="font-heading text-lg font-semibold tabular-nums">
-            {count.done} / {count.possible}
+            <RollingNumber value={count.done} /> / {count.possible}
           </p>
           <p className="text-xs text-foreground/60">
             days {isSameMonth(month, today) ? "this month" : format(month, "'in' MMM")}
@@ -292,6 +306,7 @@ function HabitView({
                     // Expand the tap area to the full 44px cell.
                     "relative after:absolute after:-inset-[7px] after:content-['']",
                     st === "done" && "bg-primary text-primary-foreground",
+                    st === "done" && justMarked && k === todayKey && "fb-pop",
                     st === "missed" && "border-[1.5px] border-secondary text-secondary-ink",
                     st === "today" &&
                       "border-2 border-dashed border-primary font-bold text-primary-ink",
@@ -349,7 +364,7 @@ function HabitView({
             </Button>
           ) : (
             <div className="flex h-[52px] flex-[2] items-center justify-center gap-2 rounded-full bg-primary/10 text-[15px] font-semibold text-primary-ink dark:bg-primary/25">
-              <CircleCheck size={18} strokeWidth={2} aria-hidden /> Done today
+              <RingCheck size={20} animate={justMarked} /> Done today
             </div>
           )}
         </div>

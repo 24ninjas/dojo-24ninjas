@@ -39,19 +39,23 @@ src/
     <id>/<Name>.tsx       the screen
   components/             shared UI: AppHeader (logo + theme, on every page), BottomNav
                           (with the footer line), Welcome (tour), ToolHeader + BulbTip,
-                          Chip, TodayView, Nudges, settings/*, TodayDate; ui/ is shadcn
+                          Chip, TodayView, Nudges, settings/*, TodayDate,
+                          feedback/ (the feedback kit); ui/ is shadcn
   lib/
     storage/              IndexedDB layer, useStored hook, backup/restore, persist
     theme.ts              light/dark
     reminders.ts          backup reminder rules (FR-11)
     install.ts            add-to-home-screen (FR-13)
     welcome.ts            whether the welcome tour was seen
+    feedback.ts           haptics (with its setting) and reduced-motion helpers
     pwa.ts                registers the service worker
   styles.css              all design tokens (Tailwind v4: no tailwind.config.js)
 public/
   sw.js                   service worker (offline)
   manifest.webmanifest    PWA manifest
-  icons/                  app icons, drawn from the Dojo logo
+  icons/                  app icons, drawn from the Dojo logo (rings moss, brown, moss,
+                          brown centre, as on 24ninjas.in; same in components/Logo.tsx)
+  favicon.ico             the same mark, 16 to 256 px
 ```
 
 ## Adding a tool
@@ -99,7 +103,7 @@ Keys in use:
 | `task-list` | `tasks` |
 | `habit-tracker` | `habit`, `past` |
 | `revision-planner` | `topics` |
-| `app` | `tipSeen:<toolId>`, `backupInterval`, `installDismissed`, `welcomeSeen` |
+| `app` | `tipSeen:<toolId>`, `backupInterval`, `installDismissed`, `welcomeSeen`, `haptics` |
 | `meta` | `lastBackupAt`, `firstUseAt`, `backupMilestone`, `backupSnoozedUntil` |
 
 **Changing a stored shape:** students keep old data on their phones and in backup
@@ -107,6 +111,31 @@ files, so read old shapes gracefully (default any missing fields). A backup file
 `{ app: "dojo", format: 1, exportedAt, data: { <ns>: { <key>: value } } }`. Bump
 `BACKUP_FORMAT` in `lib/storage/backup.ts` only for a breaking change, and add a
 migration when you do.
+
+## Feedback kit
+
+Small, satisfying feedback for each tool's main action. No points or scores (a solo app
+has no one to compare with, so gamification was dropped on purpose).
+
+- **Components** (`components/feedback`): `BrushCheck` (a real checkbox whose tick
+  draws like a brush stroke; pair the text with `fb-strike` and `data-done`),
+  `RingCheck` (a ring fills, then a check draws; `animate={false}` for things already
+  done on load), `RollingNumber` (counts roll up or down, still on first render) and
+  `useRise` (a key that changes only when a number goes up, for one-off pops).
+- **CSS** (`styles.css`): every class starts with `fb-` (`fb-strike`, `fb-draw`,
+  `fb-pop`, `fb-roll-up/down`, `fb-fade-in`, `fb-leave`). Under reduced motion the
+  global rule shortens durations and a kit rule drops delays.
+- **Haptics** (`lib/feedback.ts`): `useHaptic()` returns `haptic("tick" | "success")`,
+  gated by Settings → App → Vibrate on actions (`app/haptics`, on by default). iPhone
+  has no vibration API, so it's visual only there. Focus Timer's end-of-session buzz
+  stays under its own "Sound and vibration" switch.
+- **Wired in:** focus complete ("Focus done" in the ring, the round dot pops), task
+  tick (Task List and Today; a clean sweep of the top 3 buzzes "success"), habit done
+  (check draws, streak rolls, today's cell and the flame pop), revision done (dot fills,
+  check draws, the card slides away, then it saves) and goal +1 (count and % roll; the
+  finishing tap draws the check).
+- Animate only on a fresh action, never on page load: use local "just done" state,
+  `useRise`, or CSS transitions (which don't run on first paint).
 
 ## Offline and install (PWA)
 

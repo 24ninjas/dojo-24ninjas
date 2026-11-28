@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  finishesTop3,
   moveTo,
   newTask,
   quadrantFor,
@@ -45,6 +46,19 @@ describe("Eisenhower matrix", () => {
     expect(toggleTop(list, "d2", today)).toBe(list); // a fourth is refused
     list = toggleTop(list, "s1", today);
     expect(topToday(list, today)).toHaveLength(2);
+  });
+
+  it("spots the tick that finishes today's top 3", () => {
+    const list = [
+      t("a", "do", { top: today, done: true }),
+      t("b", "do", { top: today }),
+      t("c", "schedule", { top: today }),
+      t("x", "do"),
+    ];
+    expect(finishesTop3(list, "b", today)).toBe(false); // c is still open
+    expect(finishesTop3(list, "x", today)).toBe(false); // not a top 3 task
+    const almost = list.map((x) => (x.id === "c" ? { ...x, done: true } : x));
+    expect(finishesTop3(almost, "b", today)).toBe(true);
   });
 
   it("yesterday's picks don't count today", () => {

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 import { CircleCheck, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,6 +15,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { RingCheck } from "@/components/feedback";
+import { settleDelay, useHaptic } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import {
   OFFSETS,
@@ -201,8 +203,24 @@ function TopicCard({
   const k = t.revised.length;
   const due = isDue(t, today);
   const label = revisionLabel(t, today);
+  const haptic = useHaptic();
+  // Play the "revised" moment (dot fills, check draws, card slides away) before saving.
+  const [revising, setRevising] = useState(false);
+  useEffect(() => setRevising(false), [k]);
+  const filled = revising ? k + 1 : k;
+  const revise = () => {
+    if (revising) return;
+    haptic("success");
+    setRevising(true);
+    setTimeout(onRevised, settleDelay(920));
+  };
   return (
-    <article className="flex flex-col gap-2 rounded-[20px] border border-border py-3 pr-2 pl-3.5">
+    <article
+      className={cn(
+        "flex flex-col gap-2 rounded-[20px] border border-border py-3 pr-2 pl-3.5",
+        revising && "fb-leave",
+      )}
+    >
       <div className="flex items-center gap-2">
         <span className="rounded-full border border-primary px-2.5 py-0.5 text-xs font-semibold text-primary-ink">
           {t.subject}
@@ -224,7 +242,11 @@ function TopicCard({
         <div className="flex items-center gap-2">
           <div
             role="img"
-            aria-label={isComplete(t) ? "All revisions done" : `Revision ${k + 1} of 5`}
+            aria-label={
+              isComplete(t) || filled >= OFFSETS.length
+                ? "All revisions done"
+                : `Revision ${filled + 1} of 5`
+            }
             className="flex gap-1"
           >
             {OFFSETS.map((o, i) => (
@@ -232,11 +254,12 @@ function TopicCard({
                 key={o}
                 className={cn(
                   "size-2 rounded-full",
-                  i < k
+                  i < filled
                     ? "bg-primary"
-                    : i === k
+                    : i === filled
                       ? "border-2 border-primary"
                       : "border-[1.5px] border-input",
+                  revising && i === k && "fb-pop",
                 )}
               />
             ))}
@@ -250,8 +273,15 @@ function TopicCard({
             {label}
           </span>
         </div>
-        {due ? (
-          <Button size="sm" className="h-11 shrink-0 px-4" onClick={onRevised}>
+        {revising ? (
+          <span
+            role="status"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 px-2 text-[13px] font-semibold text-primary-ink"
+          >
+            <RingCheck size={22} /> Revised
+          </span>
+        ) : due ? (
+          <Button size="sm" className="h-11 shrink-0 px-4" onClick={revise}>
             Mark revised
           </Button>
         ) : isComplete(t) ? (

@@ -1,10 +1,9 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen,
   Check,
   ChevronRight,
-  CircleCheck,
   Flame,
   ListChecks,
   Target,
@@ -12,6 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BrushCheck, RingCheck, RollingNumber } from "@/components/feedback";
+import { useHaptic } from "@/lib/feedback";
 import { BackupNudge, InstallNudge } from "@/components/Nudges";
 import { TodayDate } from "@/components/TodayDate";
 import { todayStats } from "@/tools/focus-timer/engine";
@@ -28,7 +29,7 @@ import {
 import { useHabit } from "@/tools/habit-tracker/store";
 import { dueToday } from "@/tools/revision-planner/spaced";
 import { useTopics } from "@/tools/revision-planner/store";
-import { toggleDone, topToday } from "@/tools/task-list/matrix";
+import { finishesTop3, toggleDone, topToday } from "@/tools/task-list/matrix";
 import { useTasks } from "@/tools/task-list/store";
 
 /*
@@ -144,6 +145,9 @@ export function TodayView() {
   const [topics, , topicsReady] = useTopics();
   const [goals, , goalsReady] = useGoals();
   const [sessions] = useSessions();
+  const haptic = useHaptic();
+  // Animate the habit's check only when it was just ticked here, not on every visit.
+  const [justMarked, setJustMarked] = useState(false);
   const ready = tasksReady && habitReady && topicsReady && goalsReady;
 
   const top = topToday(tasks);
@@ -200,15 +204,17 @@ export function TodayView() {
                   {top.map((t) => (
                     <li key={t.id} className="bg-background">
                       <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm leading-[1.35]">
-                        <input
-                          type="checkbox"
+                        <BrushCheck
                           checked={t.done}
-                          onChange={() =>
-                            void setTasks((l) => l.map((x) => (x.id === t.id ? toggleDone(x) : x)))
-                          }
-                          className="size-5 shrink-0 cursor-pointer accent-primary"
+                          onChange={() => {
+                            if (!t.done) haptic(finishesTop3(tasks, t.id) ? "success" : "tick");
+                            void setTasks((l) => l.map((x) => (x.id === t.id ? toggleDone(x) : x)));
+                          }}
                         />
-                        <span className={t.done ? "text-foreground/60 line-through" : ""}>
+                        <span
+                          className={`fb-strike transition-colors ${t.done ? "text-foreground/60" : ""}`}
+                          data-done={t.done}
+                        >
                           {t.text}
                         </span>
                       </label>
@@ -235,12 +241,13 @@ export function TodayView() {
                       {habit.will.charAt(0).toUpperCase() + habit.will.slice(1)}
                     </p>
                     <p className="mt-0.5 text-xs text-foreground/60">
-                      After I {habit.after} · {currentStreak(habit, now)}-day streak
+                      After I {habit.after} · <RollingNumber value={currentStreak(habit, now)} />
+                      -day streak
                     </p>
                   </div>
                   {habitDone ? (
                     <span className="inline-flex h-11 shrink-0 items-center gap-1.5 px-2 text-[13px] font-semibold text-primary-ink">
-                      <CircleCheck size={16} strokeWidth={2} aria-hidden /> Done
+                      <RingCheck size={18} animate={justMarked} /> Done
                     </span>
                   ) : (
                     <Button
@@ -248,6 +255,8 @@ export function TodayView() {
                       className="h-11 shrink-0 px-4"
                       onClick={() => {
                         const next = mark(habit, todayKey, "full", now);
+                        haptic("success");
+                        setJustMarked(true);
                         void setHabit(next);
                         if (isStreakMilestone(next, now)) noteMilestone("streak");
                       }}

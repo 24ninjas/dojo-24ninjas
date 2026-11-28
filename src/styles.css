@@ -206,3 +206,101 @@
   color: var(--primary-foreground);
   font-weight: 600;
 }
+
+/*
+ * Feedback kit (src/components/feedback): short, satisfying motion for the main action
+ * in each tool. Every class starts with "fb-" so the reduced-motion rule below covers it.
+ */
+@layer utilities {
+  /* Strike-through that draws left to right. Toggle with data-done. */
+  .fb-strike {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 55%;
+    background-repeat: no-repeat;
+    background-size: 0% 1.5px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition:
+      background-size 300ms ease-out 80ms,
+      color 200ms ease-out;
+  }
+  .fb-strike[data-done="true"] {
+    background-size: 100% 1.5px;
+  }
+
+  /* A stroke that draws itself in: set pathLength="1" on the shape. */
+  .fb-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: fb-draw 420ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+  .fb-draw-late {
+    animation-delay: 380ms;
+  }
+  .fb-drawn {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .fb-pop {
+    animation: fb-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .fb-roll-up {
+    animation: fb-roll-up 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fb-roll-down {
+    animation: fb-roll-down 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fb-fade-in {
+    animation: fb-fade-in 200ms ease-out;
+  }
+  .fb-leave {
+    animation: fb-leave 260ms ease-in 650ms forwards;
+  }
+}
+
+@keyframes fb-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fb-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes fb-roll-up {
+  from {
+    transform: translateY(55%);
+    opacity: 0;
+  }
+}
+@keyframes fb-roll-down {
+  from {
+    transform: translateY(-55%);
+    opacity: 0;
+  }
+}
+@keyframes fb-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fb-leave {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* The global reduced-motion rule above shortens durations; also drop the kit's delays. */
+@media (prefers-reduced-motion: reduce) {
+  [class*="fb-"],
+  [class*="fb-"] * {
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+}
