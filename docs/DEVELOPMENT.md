@@ -67,7 +67,7 @@ public/
    `habits.ts`, `spaced.ts`).
 3. Add `store.ts` with hooks such as
    `useStored<MyType[]>("<id>", "items", [])`. Only ever store under your own `id`.
-4. Build the screen as a component. The page header (back button, title, bulb tip) is
+4. Build the screen as a component. The page header (title and bulb tip) is
    added for you by `ToolHeader`; render only the body.
 5. In `<id>/index.ts`, export `tool: Tool` with `id`, `name`, a Lucide `icon`, a static
    `status`, the `tip` (technique name, origin line, about three lines of "what and
@@ -98,7 +98,7 @@ Keys in use:
 
 | Namespace | Keys |
 | --- | --- |
-| `focus-timer` | `timer`, `prefs` (durations, keepAwake, alerts), `sessions`, `label` |
+| `focus-timer` | `timer`, `prefs` (durations, keepAwake, alerts), `sessions`, `label` (what the student is working on) |
 | `goal-builder` | `goals`, `draft` |
 | `task-list` | `tasks` |
 | `habit-tracker` | `habit`, `past` |
@@ -229,12 +229,18 @@ viewport. Useful tricks:
 - **Habit Tracker:** one habit at a time. "Did 2-min" counts for the streak. Days done
   this month count today only once it's done. Students can tap a past day to fix a
   forgotten tick.
+- **Focus Timer, what you work on:** the "Working on" pill opens a sheet of today's
+  open top 3 tasks, with "Something else" for free text. Each open top 3 task (on Today
+  and in Task List's Top 3) has a timer button: it sets the label, starts focus now
+  (ending a break if one is on; a running focus carries on) and opens the Focus Timer
+  (`useFocusOn`, `focusNow` in `engine.ts`). The ring shows only the phase; the dots
+  show the round. Today's session count lives on Today, not under the timer.
+- **Tool pages have no back arrow:** the bottom menu's Tools tab does that job.
 - **Focus Timer:** time is stored as an end timestamp, not a countdown, so it survives
   Android throttling a background tab and reloads. Breaks start by themselves; the
   next focus waits for Start. There are no background alerts (FR-04).
 - **Today is the home page** (`/`); the tools grid moved to `/tools`, and `/today`
-  redirects to `/` for old links and installed shortcuts. A tool's back button goes
-  back in history, or to Tools when the tool was opened directly.
+  redirects to `/` for old links and installed shortcuts.
 - **Today's empty states are the call to action:** an empty section shows one big
   card that opens the tool ("Start adding your tasks"), and its small header link is
   hidden. The Focus row ("Start focus") shows only once there are open tasks or a

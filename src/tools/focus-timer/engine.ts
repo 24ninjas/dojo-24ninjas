@@ -94,6 +94,15 @@ function next(s: TimerState): { phase: Phase; round: number } {
   return { phase: "focus", round: 1 };
 }
 
+/**
+ * "Focus on this task" from a top 3 list: start (or resume) focus now. During a break it
+ * ends the break and starts the next focus round. A focus already running carries on.
+ */
+export function focusNow(s: TimerState, d: Durations, now: number): TimerState {
+  const focus = s.phase === "focus" ? s : skip(s, d, now);
+  return start(focus, now);
+}
+
 /** Move to the next phase without counting the current one (the Skip button). */
 export function skip(s: TimerState, d: Durations, now: number): TimerState {
   const n = next(s);

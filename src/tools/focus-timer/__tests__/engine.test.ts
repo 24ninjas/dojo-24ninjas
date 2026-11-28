@@ -3,6 +3,7 @@ import {
   DEFAULT_DURATIONS as D,
   ROUNDS,
   addSession,
+  focusNow,
   formatClock,
   initialState,
   pause,
@@ -77,6 +78,24 @@ describe("focus timer engine", () => {
     const s = skip(start(initialState(), T0), D, T0 + MIN);
     expect(s).toMatchObject({ phase: "break", status: "running", endsAt: T0 + 6 * MIN });
     expect(skip(s, D, T0 + 2 * MIN)).toMatchObject({ phase: "focus", round: 2, status: "idle" });
+  });
+
+  it("focus on a task: starts or resumes focus, ends a break, leaves running focus alone", () => {
+    expect(focusNow(initialState(), D, T0)).toMatchObject({
+      phase: "focus",
+      status: "running",
+      endsAt: T0 + 25 * MIN,
+    });
+    const paused = pause(start(initialState(), T0), T0 + 5 * MIN);
+    expect(focusNow(paused, D, T0 + 9 * MIN).endsAt).toBe(T0 + 29 * MIN);
+    const onBreak = skip(start(initialState(), T0), D, T0 + MIN);
+    expect(focusNow(onBreak, D, T0 + 2 * MIN)).toMatchObject({
+      phase: "focus",
+      round: 2,
+      status: "running",
+    });
+    const running = start(initialState(), T0);
+    expect(focusNow(running, D, T0 + MIN)).toBe(running);
   });
 
   it("reset restarts the phase; resetting again goes back to round 1", () => {

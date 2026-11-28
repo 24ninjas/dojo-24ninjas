@@ -16,6 +16,7 @@ import { useHaptic } from "@/lib/feedback";
 import { BackupNudge, InstallNudge } from "@/components/Nudges";
 import { TodayDate } from "@/components/TodayDate";
 import { todayStats } from "@/tools/focus-timer/engine";
+import { FocusOnButton } from "@/tools/focus-timer/FocusOnButton";
 import { useSessions } from "@/tools/focus-timer/store";
 import { deadlineText, type Goal } from "@/tools/goal-builder/smart";
 import { useGoals } from "@/tools/goal-builder/store";
@@ -202,8 +203,8 @@ export function TodayView() {
               ) : (
                 <ul className={`${box} grid gap-px bg-border`}>
                   {top.map((t) => (
-                    <li key={t.id} className="bg-background">
-                      <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm leading-[1.35]">
+                    <li key={t.id} className="flex items-center bg-background pr-1.5">
+                      <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-3.5 text-sm leading-[1.35]">
                         <BrushCheck
                           checked={t.done}
                           onChange={() => {
@@ -218,6 +219,7 @@ export function TodayView() {
                           {t.text}
                         </span>
                       </label>
+                      {!t.done && <FocusOnButton text={t.text} />}
                     </li>
                   ))}
                 </ul>

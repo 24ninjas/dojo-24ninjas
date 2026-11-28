@@ -14,3 +14,8 @@ export const DEFAULT_PREFS: FocusPrefs = { ...DEFAULT_DURATIONS, keepAwake: true
 export function useSessions() {
   return useStored<Session[]>(NS, "sessions", []);
 }
+
+/** What the student is focusing on, shown above the timer and saved with each session. */
+export function useFocusLabel() {
+  return useStored<string>(NS, "label", "");
+}

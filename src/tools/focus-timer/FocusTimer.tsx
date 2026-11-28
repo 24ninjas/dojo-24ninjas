@@ -1,5 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Minus, Pause, Pencil, Play, Plus, RotateCcw, SkipForward } from "lucide-react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ListChecks,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  SkipForward,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +23,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { RingCheck, useRise } from "@/components/feedback";
+import { Button } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useStored } from "@/lib/storage";
+import { topToday } from "@/tools/task-list/matrix";
+import { useTasks } from "@/tools/task-list/store";
 import { cn } from "@/lib/utils";
 import { playAlert, unlockAudio } from "./alerts";
 import {
@@ -29,7 +45,6 @@ import {
   skip,
   start,
   tick,
-  todayStats,
   withDurations,
   type Durations,
   type Session,
@@ -37,7 +52,7 @@ import {
   type TimerState,
 } from "./engine";
 import { useWakeLock } from "./useWakeLock";
-import { DEFAULT_PREFS, NS, useSessions, type FocusPrefs } from "./store";
+import { DEFAULT_PREFS, NS, useFocusLabel, useSessions, type FocusPrefs } from "./store";
 
 // An end we notice more than this long after it happened (phone asleep, page reopened)
 // is caught up silently rather than chiming late.
@@ -51,13 +66,13 @@ export function FocusTimer() {
   const [timer, setTimer, timerReady] = useStored<TimerState>(NS, "timer", initialState());
   const [prefs, setPrefs, prefsReady] = useStored<FocusPrefs>(NS, "prefs", DEFAULT_PREFS);
   const [sessions, setSessions] = useSessions();
-  const [label, setLabel] = useStored<string>(NS, "label", "");
+  const [label, setLabel] = useFocusLabel();
   const [now, setNow] = useState(() => Date.now());
   // Briefly shows "Focus done" in the ring when a session ends while Dojo is open.
   const [celebrating, setCelebrating] = useState(false);
 
   const running = timer.status === "running";
-  const screenOn = useWakeLock(running && prefs.keepAwake);
+  useWakeLock(running && prefs.keepAwake);
 
   // Advance finished phases, log sessions and alert. Runs on a short interval while
   // running, and once after load to catch up on time that passed while Dojo was closed.
@@ -97,10 +112,8 @@ export function FocusTimer() {
   const left = remaining(timer, now);
   const total = phaseMs(timer.phase, prefs);
   const clock = formatClock(left);
-  const phaseText =
-    timer.phase === "focus"
-      ? `Focus · Round ${timer.round} of ${ROUNDS}`
-      : PHASE_LABEL[timer.phase];
+  // The round shows in the dots below the ring, so the ring just names the phase.
+  const phaseText = PHASE_LABEL[timer.phase];
 
   // Show the countdown in the tab title while running.
   useEffect(() => {
@@ -123,18 +136,17 @@ export function FocusTimer() {
     setNow(t);
   };
 
-  const stats = todayStats(sessions);
   const isBreak = timer.phase !== "focus";
   const fresh = timer.status === "idle" && left === total;
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <LabelPill label={label} onChange={(v) => void setLabel(v)} />
+      <TaskPicker label={label} onChange={(v) => void setLabel(v)} />
 
       <div className="relative size-[236px]">
         <svg
           role="img"
-          aria-label={`${phaseText}. ${Math.floor(left / 60000)} minutes ${Math.ceil(left / 1000) % 60} seconds left of ${total / 60000}`}
+          aria-label={`${phaseText}, round ${timer.round} of ${ROUNDS}. ${Math.floor(left / 60000)} minutes ${Math.ceil(left / 1000) % 60} seconds left of ${total / 60000}`}
           width="236"
           height="236"
           viewBox="0 0 236 236"
@@ -239,14 +251,6 @@ export function FocusTimer() {
           void setTimer((s) => withDurations(s, { ...prefs, ...d }));
         }}
       />
-
-      <p
-        className="text-center text-xs leading-4 tracking-[0.1em] text-foreground/60 uppercase"
-        aria-live="polite"
-      >
-        Today · {stats.count} session{stats.count === 1 ? "" : "s"} · {stats.minutes} min
-        {running && screenOn && " · screen stays on"}
-      </p>
     </div>
   );
 }
@@ -275,72 +279,127 @@ function RoundDots({ round, phase }: { round: number; phase: TimerState["phase"]
   );
 }
 
-function LabelPill({ label, onChange }: { label: string; onChange: (v: string) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(label);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (editing) inputRef.current?.focus();
-  }, [editing]);
-
-  const save = () => {
-    onChange(draft.trim().slice(0, 60));
-    setEditing(false);
+/**
+ * What this focus is for. Picks from today's top 3 (the usual case), or takes a few
+ * words for anything else.
+ */
+function TaskPicker({ label, onChange }: { label: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [other, setOther] = useState("");
+  const [tasks] = useTasks();
+  const top = topToday(tasks).filter((t) => !t.done || t.text === label);
+  const pick = (v: string) => {
+    onChange(v.trim().slice(0, 60));
+    setOpen(false);
   };
-
-  if (editing) {
-    return (
-      <form
-        className="w-full"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <label htmlFor="focus-label" className="sr-only">
-          What are you working on?
-        </label>
-        <input
-          id="focus-label"
-          ref={inputRef}
-          value={draft}
-          maxLength={60}
-          enterKeyHint="done"
-          placeholder="e.g. DSA · arrays practice"
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              setDraft(label);
-              setEditing(false);
-            }
-          }}
-          className="h-11 w-full rounded-full border border-input bg-transparent px-4 text-center text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </form>
-    );
-  }
+  const otherId = useId();
 
   return (
-    <button
-      type="button"
-      onClick={() => {
-        setDraft(label);
-        setEditing(true);
-      }}
-      className="inline-flex h-11 max-w-full items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-foreground/80 active:bg-muted"
-    >
-      {label ? (
-        <span className="truncate">
-          <span className="text-foreground/60">Working on</span> {label}
-        </span>
-      ) : (
-        <span className="text-foreground/60">What are you working on?</span>
-      )}
-      <Pencil size={15} strokeWidth={2} aria-hidden className="shrink-0" />
-      <span className="sr-only">Edit</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setOther(top.some((t) => t.text === label) ? "" : label);
+          setOpen(true);
+        }}
+        className="inline-flex h-11 max-w-full items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-foreground/80 active:bg-muted"
+      >
+        {label ? (
+          <span className="truncate">
+            <span className="text-foreground/60">Working on</span> {label}
+          </span>
+        ) : (
+          <span className="text-foreground/60">What are you working on?</span>
+        )}
+        <ChevronDown size={16} strokeWidth={2} aria-hidden className="shrink-0" />
+      </button>
+
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent className="mx-auto max-w-md rounded-t-[20px] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-col gap-4 pt-4">
+            <div>
+              <DrawerTitle className="text-left font-heading text-lg">
+                What are you working on?
+              </DrawerTitle>
+              <DrawerDescription className="mt-1 text-left text-[13px] text-foreground/60">
+                {top.length ? "Pick one of today's top 3." : "No top 3 picked for today yet."}
+              </DrawerDescription>
+            </div>
+
+            {top.length > 0 ? (
+              <ul className="grid gap-px overflow-hidden rounded-[18px] border border-border bg-border">
+                {top.map((t) => (
+                  <li key={t.id} className="bg-background">
+                    <button
+                      type="button"
+                      aria-pressed={t.text === label}
+                      onClick={() => pick(t.text)}
+                      className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm leading-[1.35] active:bg-muted"
+                    >
+                      <span className="flex-1">{t.text}</span>
+                      {t.text === label && (
+                        <Check
+                          size={18}
+                          strokeWidth={2}
+                          aria-hidden
+                          className="shrink-0 text-primary-ink"
+                        />
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Link
+                to="/tools/$toolId"
+                params={{ toolId: "task-list" }}
+                search={{ view: "top" }}
+                className="flex min-h-12 items-center gap-3 rounded-[18px] border border-border px-3.5 text-[15px] font-semibold text-primary-ink active:bg-muted"
+              >
+                <ListChecks size={18} strokeWidth={2} aria-hidden />
+                <span className="flex-1">Pick your top 3 for today</span>
+                <ChevronRight size={18} strokeWidth={2} aria-hidden />
+              </Link>
+            )}
+
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (other.trim()) pick(other);
+              }}
+            >
+              <label htmlFor={otherId} className="sr-only">
+                Something else
+              </label>
+              <input
+                id={otherId}
+                value={other}
+                maxLength={60}
+                enterKeyHint="done"
+                placeholder="Something else"
+                onChange={(e) => setOther(e.target.value)}
+                className="h-11 min-w-0 flex-1 rounded-full border border-input bg-transparent px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <Button
+                type="submit"
+                variant="outline"
+                className="h-11 px-4"
+                disabled={!other.trim()}
+              >
+                Use
+              </Button>
+            </form>
+
+            {label && (
+              <Button variant="ghost" className="h-11 text-foreground/70" onClick={() => pick("")}>
+                Clear
+              </Button>
+            )}
+          </div>
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }
 

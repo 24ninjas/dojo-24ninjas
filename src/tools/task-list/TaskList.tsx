@@ -24,6 +24,7 @@ import {
   type Quadrant,
   type Task,
 } from "./matrix";
+import { FocusOnButton } from "@/tools/focus-timer/FocusOnButton";
 import { useTasks } from "./store";
 
 const QUADRANT_STYLE: Record<Quadrant, { box: string; title: string; text: string }> = {
@@ -191,12 +192,15 @@ function TaskRow({
   onOpen,
   dim,
   big,
+  focus,
 }: {
   task: Task;
   onToggle: () => void;
   onOpen: () => void;
   dim?: string;
   big?: boolean;
+  /** Show the "focus on this" timer button (top 3 view). */
+  focus?: boolean;
 }) {
   return (
     <div className="flex items-center">
@@ -230,6 +234,7 @@ function TaskRow({
           {t.text}
         </span>
       </button>
+      {focus && !t.done && <FocusOnButton text={t.text} className="-mr-2" />}
     </div>
   );
 }
@@ -449,6 +454,7 @@ function TopThree({
                   <TaskRow
                     task={t}
                     big
+                    focus
                     onToggle={() => onToggle(t.id)}
                     onOpen={() => onOpen(t.id)}
                   />
@@ -464,7 +470,7 @@ function TopThree({
         <p className="-mt-2 px-1 text-xs text-foreground/60" aria-live="polite">
           {allDone
             ? "All done. That's ninja mode."
-            : "Tick each one when it's done. Tap a task to change or remove it."}
+            : "Tick each one when it's done. Tap a task to change it, or the timer to focus on it."}
         </p>
       )}
 
