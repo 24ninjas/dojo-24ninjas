@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,10 +28,13 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Dojo conventions
+
 - Read docs/DEVELOPMENT.md before changing code: architecture, how to add a tool, storage keys, offline/PWA, how to test, and past decisions. Why: a new session starts without earlier sessions' context.
 - Each tool lives in src/tools/<id>/ and is registered in src/tools/index.ts; /tools/$toolId renders it. Why: new tools plug in without touching routes.
 - No backend, sign-in or analytics; all user data stays in the browser. Why: product promise "Your data stays on this phone".
 - Styling: hairline borders, 20px cards, pill buttons, no shadows; moss = primary, brown = secondary tokens. Why: brand look.
+- Sitemap paths derive from required route staticData.sitemap decisions and the public tool registry; settings exclude their subtree and use noindex. Why: discovery stays current without reading any device data.

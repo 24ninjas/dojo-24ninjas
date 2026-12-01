@@ -5,6 +5,7 @@ import { tools } from "@/tools";
 import type { Tool } from "@/tools/types";
 
 export const Route = createFileRoute("/tools/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Tools · Dojo" },

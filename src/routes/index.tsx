@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { TodayView } from "@/components/TodayView";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Dojo · Train daily. Unlock ninja mode." },

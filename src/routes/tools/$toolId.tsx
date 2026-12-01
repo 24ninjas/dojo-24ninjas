@@ -3,6 +3,7 @@ import { getTool } from "@/tools";
 import { ToolHeader } from "@/components/ToolHeader";
 
 export const Route = createFileRoute("/tools/$toolId")({
+  staticData: { sitemap: true },
   loader: ({ params }) => {
     const tool = getTool(params.toolId);
     if (!tool) throw notFound();

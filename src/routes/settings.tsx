@@ -7,6 +7,7 @@ import { DataSettings } from "@/components/settings/DataSettings";
 const REPO_URL = "https://github.com/24ninjas/dojo-24ninjas";
 
 export const Route = createFileRoute("/settings")({
+  staticData: { sitemap: "exclude-subtree" },
   head: () => ({
     meta: [
       { title: "Settings · Dojo" },
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/settings")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, follow" },
     ],
   }),
   component: SettingsPage,
