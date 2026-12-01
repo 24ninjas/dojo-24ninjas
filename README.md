@@ -1,56 +1,148 @@
-# 24Ninjas Dojo
+<p align="center">
+  <img src="public/icons/icon.svg" width="72" alt="Dojo logo" />
+</p>
 
-Create a new app called "Dojo" (by 24ninjas). It will be hosted at dojo.24ninjas.in.
+<h1 align="center">dojo</h1>
 
-Set up only the basic skeleton for now. The full features will be built later.
+<p align="center">
+  <strong>Train daily. Unlock ninja mode.</strong><br />
+  Simple, proven learning and productivity tools in one place.<br />
+  No login. No tracking. Your data stays on your device.
+</p>
 
-Stack: React + Vite + TypeScript + Tailwind. No backend, no Supabase, no login, no analytics. The app must work fully in the browser.
+<p align="center">
+  <a href="https://dojo.24ninjas.in">Open the app</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="LICENSE">Free to use</a>
+</p>
 
-Design (mobile-first, 390px wide phone first, Android Chrome):
+---
 
-- Background near-white oklch(0.99 0 0), text near-black oklch(0.18 0 0)
+## What is Dojo?
 
-- Accents: moss #4a5d3a (primary buttons, active states) and brown #8b5e3c (secondary)
+A dojo is a place to train. **Dojo** gathers the techniques that help students focus,
+plan and remember, and turns each one into a small, friendly tool for your phone. Open
+**Today** each morning: your goals, top 3 tasks, habits and revisions are in one view.
+Practise a little every day, and the skills that matter start to stick.
 
-- Fonts: Space Grotesk for headings, Inter for body (Google Fonts)
+**Why Dojo?**
 
-- 1px hairline borders, 20px rounded cards, pill-shaped buttons, no shadows
+- **Proven, not trendy.** Every tool is built on a well-known technique, explained in
+  the app in a few lines.
+- **Private by design.** No account, no server, no analytics. Everything is saved in
+  your browser, on your device. Back up and restore with a single file.
+- **Works offline.** Add it to your home screen and it opens like an app, even without
+  internet.
 
-- Lucide icons at 2px stroke
+<table>
+  <tr>
+    <td><img src="docs/screenshots/today.png" width="220" alt="Today: goals, top 3 tasks, habits and revisions" /></td>
+    <td><img src="docs/screenshots/tools.png" width="220" alt="Tools" /></td>
+    <td><img src="docs/screenshots/focus-timer.png" width="220" alt="Focus Timer" /></td>
+    <td><img src="docs/screenshots/task-list.png" width="220" alt="Task List as an Eisenhower Matrix" /></td>
+    <td><img src="docs/screenshots/revision.png" width="220" alt="A revision card with a recall prompt" /></td>
+  </tr>
+  <tr>
+    <td align="center">Today</td>
+    <td align="center">Tools</td>
+    <td align="center">Focus Timer</td>
+    <td align="center">Task List</td>
+    <td align="center">Revision</td>
+  </tr>
+</table>
 
-Screens:
+## The techniques
 
-- Bottom navigation with 3 tabs: Home, Today, Settings
+| Tool | Technique | In one line |
+| --- | --- | --- |
+| **Focus Timer** | Pomodoro Technique (Francesco Cirillo, 1980s) | Focus for 25 minutes, rest for 5; short sprints keep your mind fresh. |
+| **Goal Builder** | SMART goals (George T. Doran, 1981) | Turn a vague wish into a Specific, Measurable, Achievable, Relevant, Time-bound goal. |
+| **Task List** | Eisenhower Matrix | Sort by urgent and important; your top 3 for today follow by themselves. |
+| **Habit Tracker** | Atomic Habits (James Clear, 2018) | Stack a tiny habit on an existing routine, start with 2 minutes, never miss twice. |
+| **Revision Planner** | Spaced repetition and active recall (Hermann Ebbinghaus, 1885) | Recall a topic on day 1, 3, 7, 14 and 30 so it stays for good. |
 
-- Home: heading "Train daily. Unlock ninja mode." and 5 tool cards: Focus Timer (full-width card at the top), then Goal Builder, Task List, Habit Tracker and Revision Planner in a 2x2 grid. Each card has an icon, the tool name and a one-line status placeholder.
+## Built with Lovable + Claude
 
-- Each tool card opens an empty placeholder page with a back arrow and the tool name.
+Dojo was built with [Lovable](https://lovable.dev) for the app foundation and visual
+editing, and [Claude](https://claude.com/claude-code) (Claude Code) for features,
+polish and tests. Changes from both land in this repository.
 
-- Today and Settings: empty placeholder pages with a heading.
+## Run it locally
 
-- Footer on Home: "Dojo by 24ninjas · No login. No tracking. Your data stays on this phone."
+**You need**
 
-Keep the code clean and simple. Put each tool in its own folder under src/tools/ so more tools can be added later.
+- [Git](https://git-scm.com/downloads)
+- [Node.js](https://nodejs.org) 22 LTS (20.19 or newer also works)
+- [Bun](https://bun.sh) (recommended, since the lockfile is `bun.lock`); npm works too
 
-This project was built with [Lovable](https://lovable.dev).
+**1. Get the code**
 
-**Live app**: https://dojo-24ninjas.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/fbdeb2e4-6a6e-425e-8fcf-8d75abba1cd8).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+git clone https://github.com/24ninjas/dojo-24ninjas.git
 ```
+
+```bash
+cd dojo-24ninjas
+```
+
+**2. Install dependencies**
+
+```bash
+bun install
+```
+
+**3. Start the app**
+
+```bash
+bun run dev
+```
+
+Open http://localhost:8080. Changes you make in `src/` reload instantly.
+
+**4. Try it on your phone (optional)**
+
+With your phone on the same Wi-Fi as your computer:
+
+```bash
+bun run dev -- --host
+```
+
+Then open `http://<your-computer's-IP>:8080` on the phone.
+
+**5. Check your changes**
+
+```bash
+bun run test
+```
+
+```bash
+bun run lint
+```
+
+```bash
+npx tsc --noEmit
+```
+
+**6. Build for production**
+
+```bash
+bun run build
+```
+
+The build is a Cloudflare Worker in `.output/`. Offline mode (the service worker) runs
+only in a production build. To try it locally, see
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#commands).
+
+Using npm instead? Run `npm install`, then `npm run dev`, `npm test` and so on.
+
+## Project guide
+
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): how it's built, how to add a tool,
+  storage, offline, testing and past decisions.
+- [docs/PRD.md](docs/PRD.md): the product requirements.
+- Each tool lives in `src/tools/<id>/` and is registered in `src/tools/index.ts`.
+
+## License
+
+Free to use, no strings attached. Copy it, change it, ship it, sell it. No credit
+needed. See [LICENSE](LICENSE).

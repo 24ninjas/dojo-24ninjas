@@ -6,6 +6,10 @@ Read this, `AGENTS.md` and `docs/PRD.md` before changing code. Mockups are in
 
 ## Ground rules
 
+- **Public and free.** The repo is public and released under The Unlicense (public
+  domain, see `LICENSE`). Settings links to it at the top. Never commit secrets.
+- **README screenshots** live in `docs/screenshots/` (390×844 at 2x, light mode,
+  sample data). Retake them when a pictured screen changes noticeably.
 - **No backend, no login, no analytics.** All student data stays in the browser
   (IndexedDB). Never send student content anywhere.
 - **Lovable syncs `main`.** Never force-push or rewrite pushed history. Keep `main`
