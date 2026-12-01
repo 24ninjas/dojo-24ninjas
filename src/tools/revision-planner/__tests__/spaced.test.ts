@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  addPlanned,
+  bySubject,
   dueLabel,
   dueOn,
   dueToday,
   isComplete,
   key,
+  logToday,
   markRevised,
   newTopic,
   nextDue,
-  recentSubjects,
   revisionLabel,
+  suggestSubjects,
+  suggestTopics,
+  topicStatus,
   undoRevised,
-  upcoming,
   type Topic,
 } from "../spaced";
 
@@ -71,19 +75,93 @@ describe("revision planner", () => {
     expect(key(nextDue(undoRevised(t))!)).toBe("2026-11-02");
   });
 
-  it("splits topics into due and upcoming, and lists tomorrow's", () => {
+  it("lists what's due, and tomorrow's", () => {
     const due = topic("due", "OS", 19, 0);
     const soon = topic("soon", "CN", 20, 0);
     const later = topic("later", "CN", 18, 1);
     const done = topic("done", "OS", 1, 5);
-    const all = [due, soon, later, done];
+    const planned = newTopic({ subject: "OS", title: "Paging" }, "p");
+    const all = [due, soon, later, done, planned];
     expect(dueToday(all, today).map((t) => t.id)).toEqual(["due"]);
-    expect(upcoming(all, today).map((t) => t.id)).toEqual(["soon", "later"]);
     expect(dueOn(all, day(21)).map((t) => t.id)).toEqual(["soon", "later"]);
   });
 
-  it("offers recent subjects, newest first, without repeats", () => {
-    const all = [topic("a", "OS", 1, 0), topic("b", "DBMS", 2, 0), topic("c", "OS", 3, 0)];
-    expect(recentSubjects(all)).toEqual(["OS", "DBMS"]);
+  it("adds a syllabus in bulk: one per line, no blanks, bullets or repeats", () => {
+    const start = [newTopic({ subject: "DBMS", title: "Joins", studied: "2026-11-01" }, "j")];
+    const { topics, added } = addPlanned(
+      start,
+      "dbms",
+      "1. Normalisation\n\n- Joins\n• Indexing\n  indexing  \nTransactions",
+    );
+    expect(added).toBe(3);
+    expect(topics.slice(1).map((t) => [t.subject, t.title, t.studied])).toEqual([
+      ["DBMS", "Normalisation", undefined],
+      ["DBMS", "Indexing", undefined],
+      ["DBMS", "Transactions", undefined],
+    ]);
+  });
+
+  it("topics not studied yet are never due and have no schedule", () => {
+    const p = newTopic({ subject: "OS", title: "Paging" }, "p");
+    expect(nextDue(p)).toBeNull();
+    expect(isComplete(p)).toBe(false);
+    expect(topicStatus(p, today)).toBe("Not studied");
+  });
+
+  it("logs what was learned or revised today", () => {
+    const planned = newTopic({ subject: "OS", title: "Paging" }, "p");
+    const inRevision = topic("Deadlocks", "OS", 18, 1); // next due 21 Nov
+    let r = logToday([planned, inRevision], "os", "paging", today);
+    expect(r.result).toBe("studied");
+    expect(r.topics[0]!.studied).toBe("2026-11-20");
+    expect(key(nextDue(r.topics[0]!)!)).toBe("2026-11-21");
+
+    r = logToday(r.topics, "OS", "Deadlocks", today); // early: counts as revised today
+    expect(r.result).toBe("revised");
+    expect(r.topics[1]!.revised.at(-1)).toBe("2026-11-20");
+    expect(logToday(r.topics, "OS", "Deadlocks", today).result).toBe("unchanged"); // once a day
+
+    r = logToday(r.topics, "Maths", "Laplace", today, "new");
+    expect(r.result).toBe("added");
+    expect(r.topics.at(-1)).toMatchObject({ id: "new", subject: "Maths", studied: "2026-11-20" });
+  });
+
+  it("groups everything by subject, A to Z, with due counts", () => {
+    const all = [
+      topic("Zeta", "OS", 19, 0),
+      topic("Alpha", "OS", 20, 0),
+      newTopic({ subject: "CN", title: "TCP" }, "t"),
+    ];
+    const groups = bySubject(all, today);
+    expect(groups.map((g) => [g.subject, g.topics.map((t) => t.title), g.due])).toEqual([
+      ["CN", ["TCP"], 0],
+      ["OS", ["Alpha", "Zeta"], 1],
+    ]);
+  });
+
+  it("suggests subjects and topics as you type", () => {
+    const all = [
+      topic("Deadlocks", "OS", 18, 1),
+      newTopic({ subject: "OS", title: "Paging" }, "p"),
+      newTopic({ subject: "OS", title: "Page tables" }, "pt"),
+      topic("Mastered", "OS", 1, 5),
+      topic("Joins", "DBMS", 18, 0),
+    ];
+    expect(suggestSubjects(all, "")).toEqual(["DBMS", "OS"]);
+    expect(suggestSubjects(all, "o")).toEqual(["OS"]);
+    // Not studied first, then in revision; mastered left out.
+    expect(suggestTopics(all, "os", "").map((t) => t.title)).toEqual([
+      "Page tables",
+      "Paging",
+      "Deadlocks",
+    ]);
+    expect(suggestTopics(all, "OS", "pagi").map((t) => t.title)).toEqual(["Paging"]);
+  });
+
+  it("describes each topic's state for the subject list", () => {
+    expect(topicStatus(topic("x", "OS", 19, 0), today)).toBe("Due today");
+    expect(topicStatus(topic("x", "OS", 20, 0), today)).toBe("Next tomorrow");
+    expect(topicStatus(topic("x", "OS", 20, 1), today)).toBe("Next Mon"); // 23 Nov
+    expect(topicStatus(topic("x", "OS", 1, 5), today)).toBe("Mastered");
   });
 });

@@ -28,7 +28,8 @@ import {
   type Habit,
 } from "@/tools/habit-tracker/habits";
 import { useHabits } from "@/tools/habit-tracker/store";
-import { dueToday } from "@/tools/revision-planner/spaced";
+import { RevisionCard } from "@/tools/revision-planner/RevisionCard";
+import { dueToday, isStudied } from "@/tools/revision-planner/spaced";
 import { useTopics } from "@/tools/revision-planner/store";
 import { finishesTop3, toggleDone, topToday } from "@/tools/task-list/matrix";
 import { useTasks } from "@/tools/task-list/store";
@@ -181,6 +182,8 @@ export function TodayView() {
   const haptic = useHaptic();
   // Habits ticked here: their check draws in; nothing animates on a plain visit.
   const [justMarked, setJustMarked] = useState<string[]>([]);
+  // The due topic whose revision card is open.
+  const [revisingId, setRevisingId] = useState<string | null>(null);
   const ready = tasksReady && habitReady && topicsReady && goalsReady;
 
   const top = topToday(tasks);
@@ -305,23 +308,35 @@ export function TodayView() {
               toolName="Revision Planner"
               showLink={topics.length > 0}
             >
-              {topics.length === 0 ? (
+              {!topics.some(isStudied) ? (
                 <StartCard toolId="revision-planner" icon={BookOpen}>
-                  Add a topic you studied
+                  Log what you learned today
                 </StartCard>
               ) : due.length === 0 ? (
                 <p className={`${box} ${emptyText}`}>Nothing to revise today.</p>
               ) : (
                 <ul className={`${box} grid grid-cols-1 gap-px bg-border`}>
                   {due.map((t) => (
-                    <li
-                      key={t.id}
-                      className="flex items-center gap-2.5 bg-background px-3.5 py-2.5"
-                    >
-                      <span className="shrink-0 rounded-full border border-primary px-[9px] py-0.5 text-[11px] font-semibold text-primary-ink">
-                        {t.subject}
-                      </span>
-                      <span className="min-w-0 flex-1 text-sm leading-[1.35]">{t.title}</span>
+                    <li key={t.id} className="bg-background">
+                      <button
+                        type="button"
+                        onClick={() => setRevisingId(t.id)}
+                        aria-label={`Revise ${t.subject}: ${t.title}`}
+                        className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2.5 text-left active:bg-muted"
+                      >
+                        <span className="shrink-0 rounded-full border border-primary px-[9px] py-0.5 text-[11px] font-semibold text-primary-ink">
+                          {t.subject}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm leading-[1.35]">
+                          {t.title}
+                        </span>
+                        <ChevronRight
+                          size={16}
+                          strokeWidth={2}
+                          aria-hidden
+                          className="shrink-0 text-foreground/50"
+                        />
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -330,6 +345,7 @@ export function TodayView() {
           </>
         )}
       </main>
+      {revisingId && <RevisionCard topicId={revisingId} onClose={() => setRevisingId(null)} />}
     </div>
   );
 }

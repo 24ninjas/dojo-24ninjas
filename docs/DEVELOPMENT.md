@@ -233,9 +233,22 @@ viewport. Useful tricks:
 - **No text selection outside fields:** `body` has `user-select: none` and
   `-webkit-touch-callout: none` so taps never trigger Chrome's "Touch to Search" or the
   long-press menu; inputs and textareas opt back in.
-- **Revision Planner:** revisions fall due on day 1, 3, 7, 14 and 30 after studying.
+- **Revision Planner:** revisions fall due on day 1, 3, 7, 14 and 30 after learning.
   If one is done late, the next keeps its usual gap from that revision, so one missed
-  day doesn't make everything due at once. The rule is in `nextDue` in `spaced.ts`.
+  day doesn't make everything due at once (`nextDue` in `spaced.ts`).
+  - A topic may be listed ahead of time with no `studied` date ("Not studied"); it is
+    never due until logged as learned. Old topics all have a date, so nothing changed.
+  - "Log what you learned today" (`logToday`): a new or not-studied topic starts today;
+    one already in revision counts as revised today, even if early (once a day).
+    Subject and topic fields suggest as you type; anything new can be typed.
+  - Two tabs: Due today and Subjects. Subjects groups everything A to Z, folded; an
+    open subject's last row adds topics (Enter adds one; pasting lines adds one per
+    line, bullets and numbers stripped: `addPlanned`), and the list's last row adds a
+    subject. Tapping a topic opens a sheet: Revise now / Learned it today / Revised it
+    today, rename, delete.
+  - Revising is always one subject and topic on a full-screen card (`RevisionCard`,
+    also opened from Today): a generic recall prompt, then "Done revising" (no
+    rating), with Undo in the toast. After day 30 the topic is Mastered.
 - **Habit Tracker:** several habits, each a card with its stack, streak and month
   calendar, plus edit (pencil, keeps start date and ticks) and delete (asks first).
   Ticking is only by tapping a day (today or a past day; tap again to undo); there are
