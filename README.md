@@ -142,6 +142,11 @@ Using npm instead? Run `npm install`, then `npm run dev`, `npm test` and so on.
 - [docs/PRD.md](docs/PRD.md): the product requirements.
 - Each tool lives in `src/tools/<id>/` and is registered in `src/tools/index.ts`.
 
+## Contributions
+
+This repo is shared as is, for anyone to read, learn from and build on. **Pull requests
+and issues aren't accepted.** Fork it and make it your own instead.
+
 ## License
 
 Free to use, no strings attached. Copy it, change it, ship it, sell it. No credit
